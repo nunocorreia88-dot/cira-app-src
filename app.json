@@ -1,0 +1,41 @@
+{
+  "expo": {
+    "name": "CIRA Airsoft",
+    "slug": "cira-airsoft",
+    "scheme": "cira-airsoft",
+    "version": "1.5.1",
+    "icon": "./icon-square.png",
+    "android": {
+      "package": "com.cira.airsoft",
+      "versionCode": 7,
+      "adaptiveIcon": {
+        "foregroundImage": "./icon-square.png",
+        "backgroundColor": "#0f120e"
+      }
+    },
+    "plugins": [
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "usesCleartextTraffic": true
+          }
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "O CIRA precisa de aceder às tuas fotos para publicares no marketplace e na galeria.",
+          "cameraPermission": "O CIRA precisa da câmara para fotografares artigos do marketplace."
+        }
+      ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "9f44f7fe-2084-4681-b326-3e6085723504"
+      },
+      "googleAndroidClientId": "793141943358-72uonqjcs5af7q3c6cnvvd9jgg7sirrj.apps.googleusercontent.com",
+      "googleWebClientId": "793141943358-lkk9pfirogojgb7der2b68lofineqvq1.apps.googleusercontent.com"
+    }
+  }
+}

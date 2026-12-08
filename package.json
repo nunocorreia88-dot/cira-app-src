@@ -1,0 +1,34 @@
+{
+  "main": "node_modules/expo/AppEntry.js",
+  "scripts": {
+    "start": "expo start",
+    "android": "expo start --android",
+    "ios": "expo start --ios",
+    "web": "expo start --web",
+    "bundle:android": "expo export:embed --eager --platform android --dev false --bundle-output android/app/src/main/assets/index.android.bundle --assets-dest android/app/src/main/res"
+  },
+  "dependencies": {
+    "@react-native-async-storage/async-storage": "^2.2.0",
+    "@react-native-community/datetimepicker": "^9.2.1",
+    "@react-native-google-signin/google-signin": "^17.0.0",
+    "expo": "~58.0.25",
+    "expo-asset": "~58.0.21",
+    "expo-auth-session": "~58.0.18",
+    "expo-build-properties": "^58.0.12",
+    "expo-crypto": "~58.0.8",
+    "expo-image-picker": "^58.0.10",
+    "expo-linear-gradient": "^58.0.4",
+    "expo-status-bar": "^58.0.5",
+    "expo-web-browser": "~58.0.8",
+    "firebase": "^13.3.0",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-native": "0.88.1",
+    "react-native-safe-area-context": "^5.11.1",
+    "react-native-web": "~0.21.0"
+  },
+  "devDependencies": {
+    "@babel/core": "^7.25.0"
+  },
+  "private": true
+}

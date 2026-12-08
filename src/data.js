@@ -1,0 +1,320 @@
+// Camada de dados: toda a leitura/escrita no Firestore do CIRA.
+// Reaproveita as mesmas coleções do site, por isso app e site veem o mesmo.
+import {
+  collection, getDocs, getDoc, doc, addDoc, setDoc, updateDoc,
+  deleteDoc, onSnapshot, query, orderBy, limit,
+} from 'firebase/firestore';
+import { db } from './firebase';
+
+/* ---------------- UTIL ---------------- */
+
+/** Lê uma coleção inteira como array de { id, ...data }. */
+export async function fetchAll(name) {
+  const snap = await getDocs(collection(db, name));
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+}
+
+function sortByDateDesc(items, field = 'createdAt') {
+  return items.sort((a, b) => String(b[field] || '').localeCompare(String(a[field] || '')));
+}
+
+/* ---------------- USERS ---------------- */
+
+export async function getUser(uid) {
+  const snap = await getDoc(doc(db, 'users', uid));
+  return snap.exists() ? { uid, ...snap.data() } : null;
+}
+
+export async function fetchUsers() {
+  return fetchAll('users');
+}
+
+export async function updateUser(uid, patch) {
+  await updateDoc(doc(db, 'users', uid), { ...patch, updatedAt: new Date().toISOString() });
+}
+
+export async function approveUser(uid) {
+  await updateUser(uid, { pendingApproval: false, role: 'Operador' });
+}
+
+export async function deleteUser(uid) {
+  await deleteDoc(doc(db, 'users', uid));
+}
+
+export async function createUserRecord(uid, data) {
+  await setDoc(doc(db, 'users', uid), {
+    name: data.name,
+    email: data.email,
+    team: data.team || 'Nenhuma',
+    teamName: data.team || 'Nenhuma',
+    teamId: '',
+    rank: data.rank || '10. Recruta',
+    role: 'Convidado',
+    position: 'Assalto',
+    pendingApproval: true,
+    photoUrl: '',
+    createdAt: new Date().toISOString(),
+    lastLogin: new Date().toISOString(),
+  });
+}
+
+/* ---------------- NEWS / AAR ---------------- */
+
+export async function fetchNews() {
+  return sortByDateDesc(await fetchAll('news'));
+}
+
+export async function fetchAar() {
+  return sortByDateDesc(await fetchAll('aar'));
+}
+
+/** Feed unificado (notícias + AAR), do mais recente para o mais antigo. */
+export async function fetchFeed() {
+  const [news, aar] = await Promise.all([fetchNews(), fetchAar()]);
+  const items = [
+    ...news.map((n) => ({ ...n, _kind: 'news' })),
+    ...aar.map((a) => ({ ...a, _kind: 'aar' })),
+  ];
+  return items.sort((a, b) => {
+    const ta = new Date(b.createdAt || b.date || 0).getTime() || 0;
+    const tb = new Date(a.createdAt || a.date || 0).getTime() || 0;
+    return ta - tb;
+  });
+}
+
+export async function createNews({ title, content, author }) {
+  return addDoc(collection(db, 'news'), {
+    title, content, author: author || 'Comando', createdAt: new Date().toISOString(),
+  });
+}
+
+export async function updateNews(id, { title, content }) {
+  await updateDoc(doc(db, 'news', id), { title, content, updatedAt: new Date().toISOString() });
+}
+
+export async function createAar({ title, date, description, author }) {
+  return addDoc(collection(db, 'aar'), {
+    title, date, description, author: author || 'Comando', createdAt: new Date().toISOString(),
+  });
+}
+
+export async function updateAar(id, { title, date, description }) {
+  await updateDoc(doc(db, 'aar', id), { title, date, description, updatedAt: new Date().toISOString() });
+}
+
+export async function deletePost(kind, id) {
+  await deleteDoc(doc(db, kind, id));
+}
+
+/* ---------------- EVENTOS ---------------- */
+
+export async function fetchEvents() {
+  const items = await fetchAll('events');
+  return items.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+}
+
+export async function createEvent({ title, date, description, mapsUrl, yardGame, status, statusNote }) {
+  return addDoc(collection(db, 'events'), {
+    title, date, description, mapsUrl: mapsUrl || '', yardGame: !!yardGame,
+    status: status || 'active', statusNote: statusNote || '',
+    rsvps: {}, createdAt: new Date().toISOString(),
+  });
+}
+
+export async function updateEvent(id, patch) {
+  await updateDoc(doc(db, 'events', id), { ...patch, updatedAt: new Date().toISOString() });
+}
+
+export async function deleteEvent(id) {
+  await deleteDoc(doc(db, 'events', id));
+}
+
+/**
+ * Responde a um evento. O uid entra em rsvps do evento — e é exatamente
+ * isso que o balanceador do site lê para montar as fações.
+ */
+export async function setRsvp(eventId, uid, status, currentRsvps = {}) {
+  const rsvps = { ...currentRsvps };
+  if (status) rsvps[uid] = status;
+  else delete rsvps[uid];
+  await updateDoc(doc(db, 'events', eventId), { rsvps });
+}
+
+/** Escuta um evento em tempo real (para o RSVP e o balanceador ao vivo). */
+export function watchEvent(eventId, cb) {
+  return onSnapshot(doc(db, 'events', eventId), (snap) => {
+    if (snap.exists()) cb({ id: snap.id, ...snap.data() });
+  });
+}
+
+/* ---------------- GALERIA ---------------- */
+
+export async function fetchGallery() {
+  return sortByDateDesc(await fetchAll('gallery'));
+}
+
+export async function addGalleryPhoto({ album, url, desc }) {
+  return addDoc(collection(db, 'gallery'), {
+    type: 'photo', album: album || 'Geral', url, desc: desc || '', isCover: false,
+    createdAt: new Date().toISOString(),
+  });
+}
+
+export async function addGalleryVideo({ album, youtubeUrl, desc }) {
+  return addDoc(collection(db, 'gallery'), {
+    type: 'youtube', album: album || 'Geral', url: youtubeUrl, desc: desc || '',
+    createdAt: new Date().toISOString(),
+  });
+}
+
+export async function deleteGalleryItem(id) {
+  await deleteDoc(doc(db, 'gallery', id));
+}
+
+/* ---------------- EQUIPAS ---------------- */
+
+export async function fetchTeams() {
+  return fetchAll('teams');
+}
+
+export async function createTeam({ name, tag, type, description, logoUrl }) {
+  const payload = { name, tag: tag || '', type: type || 'Airsoft', description: description || '' };
+  if (logoUrl) payload.logoUrl = logoUrl;
+  return addDoc(collection(db, 'teams'), payload);
+}
+
+export async function updateTeam(id, patch) {
+  await updateDoc(doc(db, 'teams', id), patch);
+}
+
+export async function deleteTeam(id) {
+  await deleteDoc(doc(db, 'teams', id));
+}
+
+/* ---------------- CAMPOS ---------------- */
+
+export async function fetchFields() {
+  return fetchAll('fields');
+}
+
+/* ---------------- CAMPOS (extra) ---------------- */
+
+export async function createField({ name, location, teamId, mapsUrl }) {
+  return addDoc(collection(db, 'fields'), {
+    name, location: location || '', teamId: teamId || '',
+    mapsUrl: mapsUrl || '', createdAt: new Date().toISOString(),
+  });
+}
+
+export async function updateField(id, patch) {
+  await updateDoc(doc(db, 'fields', id), { ...patch, updatedAt: new Date().toISOString() });
+}
+
+export async function deleteField(id) {
+  await deleteDoc(doc(db, 'fields', id));
+}
+
+/* ---------------- MARKETPLACE ---------------- */
+
+export async function fetchMarketplace() {
+  return fetchAll('marketplace');
+}
+
+export async function createMarketplace({ title, category, condition, price, description, photoUrl, whatsapp, showWhatsapp }) {
+  return addDoc(collection(db, 'marketplace'), {
+    title, category: category || '', condition: condition || '',
+    price: price || '', description: description || '', photoUrl: photoUrl || '',
+    whatsapp: whatsapp || '', showWhatsapp: !!showWhatsapp,
+    status: 'active', createdAt: new Date().toISOString(),
+  });
+}
+
+export async function updateMarketplace(id, patch) {
+  await updateDoc(doc(db, 'marketplace', id), { ...patch, updatedAt: new Date().toISOString() });
+}
+
+export async function toggleMarketplaceSold(id, sold) {
+  await updateDoc(doc(db, 'marketplace', id), {
+    status: sold ? 'sold' : 'active',
+    sold: !!sold,
+    soldAt: sold ? new Date().toISOString() : '',
+  });
+}
+
+export async function deleteMarketplace(id) {
+  await deleteDoc(doc(db, 'marketplace', id));
+}
+
+/* ---------------- CHAT INTERNO DO CLUBE ---------------- */
+
+export async function fetchClubChat() {
+  return fetchAll('club_chat');
+}
+
+export async function sendClubChatMessage({ uid, authorName, authorTeam, text }) {
+  return addDoc(collection(db, 'club_chat'), {
+    uid, authorName, authorTeam,
+    text: text.slice(0, 300),
+    createdAt: new Date().toISOString(),
+  });
+}
+
+export async function deleteClubChatMessage(id) {
+  await deleteDoc(doc(db, 'club_chat', id));
+}
+
+/* ---------------- REGISTOS / SETTINGS ---------------- */
+
+export async function fetchSettings() {
+  return fetchAll('settings');
+}
+
+/* ---------------- NOTIFICAÇÕES ---------------- */
+
+export async function fetchNotifications(max = 40) {
+  const q = query(collection(db, 'notifications'), orderBy('createdAt', 'desc'), limit(max));
+  const snap = await getDocs(q);
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+}
+
+export async function createNotification({ type, title, text, link }) {
+  try {
+    await addDoc(collection(db, 'notifications'), {
+      type: type || 'geral', title: title || '', text: text || '', link: link || '',
+      createdAt: new Date().toISOString(),
+    });
+  } catch (e) {
+    console.warn('Notificação não criada:', e.message);
+  }
+}
+
+/* ---------------- INSCRIÇÕES EXTERNAS ---------------- */
+
+export async function fetchPublicRsvps(eventId) {
+  const all = await fetchAll('public_rsvps');
+  return all.filter((r) => r.eventId === eventId);
+}
+
+/* ---------------- REGISTO DE ALTERAÇÕES ---------------- */
+
+export async function writeAuditLog(action, details = {}, actor = {}) {
+  try {
+    await addDoc(collection(db, 'audit'), {
+      action,
+      details,
+      by: actor.name || actor.email || 'app',
+      byUid: actor.uid || '',
+      at: new Date().toISOString(),
+    });
+  } catch (e) {
+    console.warn('Audit:', e.message);
+  }
+}
+
+export async function fetchAudit(max = 100) {
+  const snap = await getDocs(collection(db, 'audit'));
+  return snap.docs
+    .map((d) => ({ id: d.id, ...d.data() }))
+    .sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')))
+    .slice(0, max);
+}
