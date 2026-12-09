@@ -20,6 +20,10 @@ import { auth, db } from './src/firebase';
 import { C } from './src/theme';
 import { getUser, createUserRecord } from './src/data';
 import { canPublish, canManageUsers } from './src/utils';
+import appJson from './app.json';
+
+const APP_VERSION = appJson?.expo?.version || '1.0.0';
+const APP_BUILD = appJson?.expo?.android?.versionCode || 0;
 
 import HomeScreen from './src/screens/HomeScreen';
 import EventsScreen from './src/screens/EventsScreen';
@@ -242,6 +246,8 @@ function AppInner() {
               </TouchableOpacity>
             )}
           </View>
+
+          <Text style={st.appVersion}>CIRA Airsoft · v{APP_VERSION} (build {APP_BUILD})</Text>
         </ScrollView>
       </KeyboardAvoidingView>
     );
@@ -351,6 +357,7 @@ const st = StyleSheet.create({
   },
   googleText: { color: '#111', fontWeight: '700', fontSize: 13 },
   link: { color: C.amber, fontSize: 11, textAlign: 'center', marginTop: 14 },
+  appVersion: { color: C.text3, fontSize: 10, textAlign: 'center', marginTop: 22, opacity: 0.6 },
   header: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
     paddingHorizontal: 16, paddingBottom: 10,
