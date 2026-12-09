@@ -1,11 +1,11 @@
 {
-  "main": "node_modules/expo/AppEntry.js",
+  "main": "index.js",
   "scripts": {
     "start": "expo start",
-    "android": "expo start --android",
-    "ios": "expo start --ios",
-    "web": "expo start --web",
-    "bundle:android": "expo export:embed --eager --platform android --dev false --bundle-output android/app/src/main/assets/index.android.bundle --assets-dest android/app/src/main/res"
+    "android": "expo run:android",
+    "prebuild": "expo prebuild --platform android --clean",
+    "apk": "cd android && gradlew.bat assembleRelease",
+    "apk:sh": "cd android && ./gradlew assembleRelease"
   },
   "dependencies": {
     "@react-native-async-storage/async-storage": "^2.2.0",
@@ -30,5 +30,7 @@
   "devDependencies": {
     "@babel/core": "^7.25.0"
   },
-  "private": true
+  "private": true,
+  "name": "cira-airsoft",
+  "version": "1.0.0"
 }

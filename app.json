@@ -3,11 +3,11 @@
     "name": "CIRA Airsoft",
     "slug": "cira-airsoft",
     "scheme": "cira-airsoft",
-    "version": "1.5.1",
+    "version": "1.0.0",
     "icon": "./icon-square.png",
     "android": {
       "package": "com.cira.airsoft",
-      "versionCode": 7,
+      "versionCode": 1,
       "adaptiveIcon": {
         "foregroundImage": "./icon-square.png",
         "backgroundColor": "#0f120e"
@@ -36,6 +36,9 @@
       },
       "googleAndroidClientId": "793141943358-72uonqjcs5af7q3c6cnvvd9jgg7sirrj.apps.googleusercontent.com",
       "googleWebClientId": "793141943358-lkk9pfirogojgb7der2b68lofineqvq1.apps.googleusercontent.com"
+    },
+    "cli": {
+      "appVersionSource": "local"
     }
   }
 }
