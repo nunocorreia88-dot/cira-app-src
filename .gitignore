@@ -6,3 +6,6 @@ tools/
 .bin-node/
 old-build-*/
 *.log
+*.jks
+*.keystore
+google-services.json
