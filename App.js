@@ -19,7 +19,7 @@ import { doc, getDoc } from 'firebase/firestore';
 import { auth, db } from './src/firebase';
 import { C, makeStyles, initTheme, watchSystemTheme, subscribeTheme, getActiveTheme } from './src/theme';
 import { getUser, createUserRecord, fetchTeams } from './src/data';
-import { canPublish, canManageUsers } from './src/utils';
+import { canPublish, canManageUsers, podeUsarChat } from './src/utils';
 import appJson from './app.json';
 
 const APP_VERSION = appJson?.expo?.version || '1.0.0';
@@ -360,7 +360,8 @@ function AppInner() {
     { key: 'equipas', label: 'Equipas', icon: '🛡️' },
     { key: 'marketplace', label: 'Market', icon: '🛒' },
     { key: 'galeria', label: 'Galeria', icon: '📷' },
-    { key: 'chat', label: 'Chat', icon: '💬' },
+    // O chat só aparece a quem as regras do Firestore deixam entrar
+    ...(podeUsarChat(profile) ? [{ key: 'chat', label: 'Chat', icon: '💬' }] : []),
     { key: 'regras', label: 'Regras', icon: '📜' },
     ...(temBackoffice ? [{ key: 'backoffice', label: 'Gestão', icon: '⚙️' }] : []),
     { key: 'perfil', label: 'Perfil', icon: '👤' },
@@ -416,7 +417,7 @@ function AppInner() {
         {tab === 'equipas' && <TeamsScreen />}
         {tab === 'marketplace' && <MarketplaceScreen profile={profile} />}
         {tab === 'galeria' && <GalleryScreen />}
-        {tab === 'chat' && <ChatScreen profile={profile} />}
+        {tab === 'chat' && podeUsarChat(profile) && <ChatScreen profile={profile} />}
         {tab === 'regras' && <RulesScreen />}
         {tab === 'backoffice' && <BackofficeScreen profile={profile} />}
         {tab === 'perfil' && <ProfileScreen profile={profile} onLogout={handleLogout} onRefresh={() => refreshProfile(user)} />}

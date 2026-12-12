@@ -67,6 +67,20 @@ export function isAdmin(u) {
   return r === 'site admin' || r === 'admin' || r === 'siteadmin';
 }
 
+/** Equipas que não contam como equipa: as regras do Firestore também as excluem do chat. */
+const SEM_EQUIPA = ['', 'independente', 'sem equipa', 'externo', 'clube externo'];
+
+/** Quem pode usar o chat do clube. É a regra do Firestore (`club_chat`):
+ *  conta aprovada, cargo != Convidado e equipa atribuída. */
+export function podeUsarChat(u) {
+  if (!u) return false;
+  if (isAdmin(u)) return true;
+  if (u.pendingApproval !== false) return false;
+  if (normRole(u.role) === 'convidado') return false;
+  const equipa = String(u.team || '').trim().toLowerCase();
+  return !SEM_EQUIPA.includes(equipa);
+}
+
 export function isApproved(u) {
   if (!u) return false;
   if (isAdmin(u)) return true;

@@ -9,21 +9,7 @@ import {
 import { C, makeStyles } from '../theme';
 import { Loading, Empty } from '../components';
 import { fetchClubChat, sendClubChatMessage, deleteClubChatMessage } from '../data';
-import { timeAgo, normRole, canPublish } from '../utils';
-
-// Equipas que não contam como equipa: as regras do Firestore também as excluem do chat.
-const SEM_EQUIPA = ['', 'independente', 'sem equipa', 'externo', 'clube externo'];
-
-/** Quem pode usar o chat: conta aprovada (cargo != Convidado) e com equipa.
- *  É esta a regra do Firestore (`club_chat`), por isso a app tem de perguntar
- *  o mesmo — senão o envio é recusado pelas regras ("sem permissões"). */
-function podeUsarChat(profile) {
-  if (!profile) return false;
-  if (profile.pendingApproval !== false) return false;
-  if (normRole(profile.role) === 'convidado') return false;
-  const equipa = String(profile.team || '').trim().toLowerCase();
-  return !SEM_EQUIPA.includes(equipa);
-}
+import { timeAgo, canPublish, podeUsarChat } from '../utils';
 
 export default function ChatScreen({ profile }) {
   const [msgs, setMsgs] = useState([]);
