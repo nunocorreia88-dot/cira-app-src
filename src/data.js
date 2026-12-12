@@ -247,20 +247,33 @@ export async function deleteMarketplace(id) {
 
 /* ---------------- CHAT INTERNO DO CLUBE ---------------- */
 
-export async function fetchClubChat() {
-  return fetchAll('club_chat');
+/* ---------------- CHAT ---------------- */
+// Duas coleções: 'club_chat' é o Geral (todos os aprovados) e 'club_chat_admin'
+// é a Administração (só Tenente/Capitão/Comandante/Site Admin, ver firestore.rules).
+
+const COLECOES_CHAT = {
+  geral: 'club_chat',
+  admin: 'club_chat_admin',
+};
+
+function colecaoChat(aba) {
+  return COLECOES_CHAT[aba] || COLECOES_CHAT.geral;
 }
 
-export async function sendClubChatMessage({ uid, authorName, authorTeam, text }) {
-  return addDoc(collection(db, 'club_chat'), {
+export async function fetchClubChat(aba = 'geral') {
+  return fetchAll(colecaoChat(aba));
+}
+
+export async function sendClubChatMessage({ aba = 'geral', uid, authorName, authorTeam, text }) {
+  return addDoc(collection(db, colecaoChat(aba)), {
     uid, authorName, authorTeam,
     text: text.slice(0, 300),
     createdAt: new Date().toISOString(),
   });
 }
 
-export async function deleteClubChatMessage(id) {
-  await deleteDoc(doc(db, 'club_chat', id));
+export async function deleteClubChatMessage(id, aba = 'geral') {
+  await deleteDoc(doc(db, colecaoChat(aba), id));
 }
 
 /* ---------------- REGISTOS / SETTINGS ---------------- */

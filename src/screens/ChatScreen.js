@@ -1,6 +1,8 @@
-// Chat interno do clube (coleção `club_chat`, a mesma do site).
-// Basta a conta estar aprovada (o site v12.15 também deixa entrar membros
-// independentes e de clubes externos).
+// Chat do clube com duas abas:
+//  · Geral        → coleção `club_chat`, todos os membros aprovados
+//                   (com equipa, independentes ou sem equipa).
+//  · Administração → coleção `club_chat_admin`, só Tenente, Capitão,
+//                   Comandante e Site Admin. A regra é do Firestore, não do ecrã.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   View, Text, ScrollView, TextInput, TouchableOpacity,
@@ -9,9 +11,11 @@ import {
 import { C, makeStyles } from '../theme';
 import { Loading, Empty } from '../components';
 import { fetchClubChat, sendClubChatMessage, deleteClubChatMessage } from '../data';
-import { timeAgo, canPublish, podeUsarChat } from '../utils';
+import { timeAgo, canPublish, podeUsarChat, isModeradorChat } from '../utils';
 
 export default function ChatScreen({ profile }) {
+  const podeAdmin = isModeradorChat(profile);
+  const [aba, setAba] = useState('geral');
   const [msgs, setMsgs] = useState([]);
   const [texto, setTexto] = useState('');
   const [loading, setLoading] = useState(true);
@@ -19,20 +23,33 @@ export default function ChatScreen({ profile }) {
   const [busy, setBusy] = useState(false);
   const scrollRef = useRef(null);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (qual = aba) => {
     try {
-      const list = await fetchClubChat();
+      const list = await fetchClubChat(qual);
       list.sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
       setMsgs(list);
     } catch (e) {
-      Alert.alert('Erro', e.message);
+      setMsgs([]);
+      Alert.alert(
+        'Erro no chat',
+        e?.code === 'permission-denied'
+          ? 'As regras do Firestore não deixam abrir esta aba. Se o problema continuar, fala com o Comando.'
+          : e.message,
+      );
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [aba]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { load(aba); }, [aba, load]);
+
+  const trocarAba = (qual) => {
+    if (qual === aba) return;
+    setAba(qual);
+    setTexto('');
+    setLoading(true);
+  };
 
   const enviar = async () => {
     const t = texto.trim();
@@ -40,13 +57,14 @@ export default function ChatScreen({ profile }) {
     setBusy(true);
     try {
       await sendClubChatMessage({
+        aba,
         uid: profile.uid,
         authorName: profile.name || profile.email || 'Operador',
         authorTeam: profile.team || '',
         text: t,
       });
       setTexto('');
-      await load();
+      await load(aba);
       setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 120);
     } catch (e) {
       Alert.alert('Erro ao enviar', e.message);
@@ -57,7 +75,7 @@ export default function ChatScreen({ profile }) {
 
   const apagar = (m) => {
     const meu = m.uid === profile.uid;
-    if (!meu && !canPublish(profile)) return;
+    if (!meu && !canPublish(profile) && !podeAdmin) return;
     Alert.alert('Apagar mensagem', 'Queres apagar esta mensagem?', [
       { text: 'Cancelar', style: 'cancel' },
       {
@@ -65,8 +83,8 @@ export default function ChatScreen({ profile }) {
         style: 'destructive',
         onPress: async () => {
           try {
-            await deleteClubChatMessage(m.id);
-            load();
+            await deleteClubChatMessage(m.id, aba);
+            load(aba);
           } catch (e) {
             Alert.alert('Erro', e.message);
           }
@@ -75,16 +93,15 @@ export default function ChatScreen({ profile }) {
     ]);
   };
 
-  if (loading) return <Loading text="A carregar o chat..." />;
+  if (loading && !msgs.length) return <Loading text="A carregar o chat..." />;
 
   if (!podeUsarChat(profile)) {
     return (
       <Empty
         icon="🔒"
-        text={'O chat do clube é só para membros aprovados e com equipa atribuída.\n\n'
-          + 'A tua conta: ' + (profile?.role || 'sem cargo') + ' · equipa: '
-          + (String(profile?.team || '').trim() || 'sem equipa') + '.\n\n'
-          + 'Fala com o Comando para te atribuírem uma equipa.'}
+        text={'O chat é só para membros aprovados com cargo atribuído.\n\n'
+          + 'A tua conta: ' + (profile?.role || 'sem cargo') + '.\n\n'
+          + 'Fala com o Comando para te atribuírem o cargo.'}
       />
     );
   }
@@ -96,19 +113,45 @@ export default function ChatScreen({ profile }) {
       keyboardVerticalOffset={90}
     >
       <View style={st.header}>
-        <Text style={st.h1}>Chat do clube</Text>
-        <Text style={st.sub}>{msgs.length} mensagem(ns)</Text>
+        <Text style={st.h1}>Chat</Text>
+        <Text style={st.sub}>
+          {msgs.length} mensagem(ns) · {aba === 'geral' ? 'todos os membros' : 'só o comando'}
+        </Text>
       </View>
+
+      {podeAdmin && (
+        <View style={st.abas}>
+          <TouchableOpacity
+            onPress={() => trocarAba('geral')}
+            style={[st.aba, aba === 'geral' && st.abaAtiva]}
+            activeOpacity={0.8}
+          >
+            <Text style={[st.abaTxt, aba === 'geral' && st.abaTxtAtiva]}>Geral</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            onPress={() => trocarAba('admin')}
+            style={[st.aba, aba === 'admin' && st.abaAtiva]}
+            activeOpacity={0.8}
+          >
+            <Text style={[st.abaTxt, aba === 'admin' && st.abaTxtAtiva]}>Administração</Text>
+          </TouchableOpacity>
+        </View>
+      )}
 
       <ScrollView
         ref={scrollRef}
         style={{ flex: 1 }}
         contentContainerStyle={{ padding: 16, paddingBottom: 12 }}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} tintColor={C.amber} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(aba); }} tintColor={C.amber} />}
         onContentSizeChange={() => scrollRef.current?.scrollToEnd({ animated: false })}
       >
         {msgs.length === 0 ? (
-          <Empty icon="💬" text="Ainda não há mensagens. Escreve a primeira." />
+          <Empty
+            icon="💬"
+            text={aba === 'geral'
+              ? 'Ainda não há mensagens no chat geral. Escreve a primeira.'
+              : 'Ainda não há mensagens da administração. Escreve a primeira.'}
+          />
         ) : (
           msgs.map((m) => {
             const meu = m.uid === profile.uid;
@@ -137,7 +180,7 @@ export default function ChatScreen({ profile }) {
           style={st.input}
           value={texto}
           onChangeText={setTexto}
-          placeholder="Escreve uma mensagem..."
+          placeholder={aba === 'geral' ? 'Escreve no chat geral...' : 'Escreve para a administração...'}
           placeholderTextColor={C.text3}
           maxLength={300}
           multiline
@@ -158,6 +201,14 @@ const st = makeStyles(() => ({
   header: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 8 },
   h1: { color: C.text, fontSize: 22, fontWeight: 'bold' },
   sub: { color: C.text3, fontSize: 12, marginTop: 2 },
+  abas: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingBottom: 10 },
+  aba: {
+    flex: 1, alignItems: 'center', paddingVertical: 9, borderRadius: 9,
+    borderWidth: 1, borderColor: C.border, backgroundColor: C.card,
+  },
+  abaAtiva: { borderColor: C.amber, backgroundColor: C.amberSoft },
+  abaTxt: { color: C.text2, fontSize: 12, fontWeight: '700' },
+  abaTxtAtiva: { color: C.amber, fontWeight: 'bold' },
   bubble: { borderRadius: 12, padding: 10, marginBottom: 8, maxWidth: '85%' },
   mine: { alignSelf: 'flex-end', backgroundColor: C.amber },
   other: { alignSelf: 'flex-start', backgroundColor: C.card, borderWidth: 1, borderColor: C.border },
