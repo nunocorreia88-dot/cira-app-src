@@ -80,32 +80,37 @@ export function canPublish(u) {
   return ['tenente', 'capitão', 'capitao', 'comandante'].includes(normRole(u.role));
 }
 
-/** Quem pode gerir equipas e campos. */
+/** Quem pode gerir equipas e campos: Comando (e Capitão, mas só a sua equipa/campo). */
 export function canManageTeams(u) {
-  if (!u) return false;
-  if (isAdmin(u)) return true;
-  return ['comandante'].includes(normRole(u.role));
-}
-
-/** Quem pode aprovar utilizadores e mexer no backoffice. */
-export function canManageUsers(u) {
   if (!u) return false;
   if (isAdmin(u)) return true;
   return ['comandante', 'capitão', 'capitao'].includes(normRole(u.role));
 }
 
-/** Tenente aprova qualquer conta; Capitão aprova só a sua equipa. */
+/** Quem pode aprovar utilizadores e mexer no backoffice (igual ao site: Tenente para cima). */
+export function canManageUsers(u) {
+  if (!u) return false;
+  if (isAdmin(u)) return true;
+  return ['tenente', 'comandante', 'capitão', 'capitao'].includes(normRole(u.role));
+}
+
+/** Tenente aprova qualquer conta; Capitão só a própria equipa. */
 export function canApproveUser(actor, target) {
   if (!actor || !target) return false;
   if (isAdmin(actor)) return true;
   if (normRole(actor.role) === 'comandante') return true;
+  if (normRole(actor.role) === 'tenente') return true;
   if (normRole(actor.role) === 'capitão' || normRole(actor.role) === 'capitao') {
-    return actor.team === target.team;
-  }
-  if (normRole(actor.role) === 'tenente') {
-    return true;
+    return sameTeam(actor, target);
   }
   return false;
+}
+
+/** Compara equipas aceitando o campo antigo (team) e o novo (teamName). */
+export function sameTeam(a, b) {
+  const ta = String(a?.team || a?.teamName || '').trim().toLowerCase();
+  const tb = String(b?.team || b?.teamName || '').trim().toLowerCase();
+  return !!ta && ta === tb;
 }
 
 /** Teto hierárquico por rank: ninguém atribui rank igual ou superior ao seu.
@@ -156,23 +161,23 @@ export function canAssignRole(actor, targetRole) {
   return allowed[myRole].includes(targetRole);
 }
 
-/** Capitão edita só a sua equipa. */
+/** Capitão (e Tenente) edita só a sua equipa. */
 export function canEditTeam(actor, teamId) {
   if (!actor || !teamId) return false;
   if (isAdmin(actor)) return true;
   if (normRole(actor.role) === 'comandante') return true;
-  if (normRole(actor.role) === 'capitão' || normRole(actor.role) === 'capitao') {
+  if (['capitão', 'capitao', 'tenente'].includes(normRole(actor.role))) {
     return actor.teamId === teamId;
   }
   return false;
 }
 
-/** Capitão edita só o campo da sua equipa. */
+/** Capitão (e Tenente) edita só o campo da sua equipa. */
 export function canEditField(actor, fieldTeamId) {
   if (!actor || !fieldTeamId) return false;
   if (isAdmin(actor)) return true;
   if (normRole(actor.role) === 'comandante') return true;
-  if (normRole(actor.role) === 'capitão' || normRole(actor.role) === 'capitao') {
+  if (['capitão', 'capitao', 'tenente'].includes(normRole(actor.role))) {
     return actor.teamId === fieldTeamId;
   }
   return false;

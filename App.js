@@ -4,7 +4,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import {
   Text, View, TextInput, TouchableOpacity, Alert,
-  ActivityIndicator, ScrollView, Image, KeyboardAvoidingView, Platform,
+  ActivityIndicator, ScrollView, Image, KeyboardAvoidingView, Platform, Modal,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -18,7 +18,7 @@ import {
 import { doc, getDoc } from 'firebase/firestore';
 import { auth, db } from './src/firebase';
 import { C, makeStyles, initTheme, watchSystemTheme, subscribeTheme, getActiveTheme } from './src/theme';
-import { getUser, createUserRecord } from './src/data';
+import { getUser, createUserRecord, fetchTeams } from './src/data';
 import { canPublish, canManageUsers } from './src/utils';
 import appJson from './app.json';
 
@@ -85,6 +85,11 @@ function AppInner() {
   const [email, setEmail] = useState('');
   const [pass, setPass] = useState('');
   const [name, setName] = useState('');
+  // Registo: equipa do clube, equipa/clube externo ou independente (como no site v12.15)
+  const [teams, setTeams] = useState([]);
+  const [teamChoice, setTeamChoice] = useState('');
+  const [externalTeam, setExternalTeam] = useState('');
+  const [escolherEquipa, setEscolherEquipa] = useState(false);
   const [tema, setTema] = useState(getActiveTheme());
 
   // Tema: lê a escolha guardada, passa a seguir o telemóvel e redesenha
@@ -174,16 +179,24 @@ function AppInner() {
   async function handleRegister() {
     if (!email.trim() || !pass || !name.trim()) return Alert.alert('Atenção', 'Preenche nome, email e palavra-passe.');
     if (pass.length < 6) return Alert.alert('Atenção', 'A palavra-passe deve ter pelo menos 6 caracteres.');
+    const team = teamChoice === '__external__' ? externalTeam.trim() : teamChoice;
+    if (teamChoice === '__external__' && !team) return Alert.alert('Atenção', 'Escreve o nome da tua equipa ou clube externo.');
     setBusy(true);
     try {
       const cred = await createUserWithEmailAndPassword(auth, email.trim(), pass);
-      await createUserRecord(cred.user.uid, { name: name.trim(), email: email.trim(), team: 'Nenhuma' });
-      Alert.alert('Conta criada', 'A tua conta ficou pendente de aprovação pelo Comando.');
+      await createUserRecord(cred.user.uid, { name: name.trim(), email: email.trim(), team: team || 'Nenhuma' });
+      Alert.alert('Conta criada', 'A tua conta ficou pendente de aprovação. A patente fica como 10. Recruta até ser aprovada.');
     } catch (e) {
       Alert.alert('Erro no registo', authErrorMessage(e));
     } finally {
       setBusy(false);
     }
+  }
+
+  /** Vai buscar as equipas do clube para a escolha no registo. */
+  async function abrirEscolhaEquipa() {
+    try { setTeams(await fetchTeams()); } catch (_) {}
+    setEscolherEquipa(true);
   }
 
   async function handleForgot() {
@@ -203,7 +216,7 @@ function AppInner() {
   if (loading) {
     return (
       <View style={st.splash}>
-        <StatusBar style="light" />
+        <StatusBar style={tema === 'claro' ? 'dark' : 'light'} />
         <Image source={require('./icon-square.png')} style={{ width: 88, height: 88, borderRadius: 20 }} />
         <ActivityIndicator size="large" color={C.amber} style={{ marginTop: 20 }} />
       </View>
@@ -213,8 +226,8 @@ function AppInner() {
   // ---------- Sem sessão ----------
   if (!user) {
     return (
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-        <StatusBar style="light" />
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: C.bg }}>
+        <StatusBar style={tema === 'claro' ? 'dark' : 'light'} />
         <ScrollView contentContainerStyle={[st.authWrap, { paddingTop: Math.max(insets.top, 20) + 10 }]} keyboardShouldPersistTaps="handled">
           <Image source={require('./icon-square.png')} style={st.logo} />
           <Text style={st.brand}>CIRA</Text>
@@ -238,6 +251,35 @@ function AppInner() {
             <TextInput style={st.input} value={pass} onChangeText={setPass} placeholder="••••••••"
               placeholderTextColor={C.text3} secureTextEntry />
 
+            {mode === 'register' && (
+              <>
+                <Text style={st.label}>Equipa / Clube</Text>
+                <TouchableOpacity
+                  style={[st.input, { justifyContent: 'center' }]}
+                  onPress={abrirEscolhaEquipa}
+                >
+                  <Text style={{ color: teamChoice ? C.text : C.text3, fontSize: 14 }}>
+                    {teamChoice === '__external__'
+                      ? (externalTeam.trim() || 'Clube externo — escrever o nome')
+                      : (teamChoice || 'Escolher equipa')}
+                  </Text>
+                </TouchableOpacity>
+                {teamChoice === '__external__' && (
+                  <TextInput
+                    style={[st.input, { marginTop: 8 }]}
+                    value={externalTeam}
+                    onChangeText={setExternalTeam}
+                    placeholder="Nome da equipa ou clube externo"
+                    placeholderTextColor={C.text3}
+                    maxLength={80}
+                  />
+                )}
+                <Text style={st.hint}>
+                  A patente fica como 10. Recruta até um responsável da equipa ou o Comando aprovar o registo.
+                </Text>
+              </>
+            )}
+
             <TouchableOpacity style={st.primary} disabled={busy}
               onPress={mode === 'login' ? handleEmailLogin : handleRegister}>
               <Text style={st.primaryText}>{busy ? 'Aguarda...' : (mode === 'login' ? 'Entrar' : 'Criar conta')}</Text>
@@ -260,6 +302,41 @@ function AppInner() {
 
           <Text style={st.appVersion}>CIRA Airsoft · v{APP_VERSION} (build {APP_BUILD})</Text>
         </ScrollView>
+
+        {/* Escolha da equipa no registo */}
+        <Modal visible={escolherEquipa} transparent animationType="fade" onRequestClose={() => setEscolherEquipa(false)}>
+          <View style={st.pickerOverlay}>
+            <View style={st.pickerBox}>
+              <Text style={st.pickerTitle}>Equipa / Clube</Text>
+              <ScrollView style={{ maxHeight: 320 }}>
+                <TouchableOpacity
+                  style={[st.pickerRow, teamChoice === 'Nenhuma' && { backgroundColor: C.amberSoft }]}
+                  onPress={() => { setTeamChoice('Nenhuma'); setEscolherEquipa(false); }}
+                >
+                  <Text style={st.pickerRowText}>Independente / Sem equipa</Text>
+                </TouchableOpacity>
+                {teams.map((t) => (
+                  <TouchableOpacity
+                    key={t.id}
+                    style={[st.pickerRow, teamChoice === t.name && { backgroundColor: C.amberSoft }]}
+                    onPress={() => { setTeamChoice(t.name); setEscolherEquipa(false); }}
+                  >
+                    <Text style={st.pickerRowText}>{t.name}</Text>
+                  </TouchableOpacity>
+                ))}
+                <TouchableOpacity
+                  style={[st.pickerRow, teamChoice === '__external__' && { backgroundColor: C.amberSoft }]}
+                  onPress={() => { setTeamChoice('__external__'); setEscolherEquipa(false); }}
+                >
+                  <Text style={st.pickerRowText}>Outra equipa / Clube externo…</Text>
+                </TouchableOpacity>
+              </ScrollView>
+              <TouchableOpacity onPress={() => setEscolherEquipa(false)} style={{ paddingVertical: 12, alignItems: 'center' }}>
+                <Text style={{ color: C.amber, fontSize: 12, fontWeight: '700' }}>Cancelar</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </Modal>
       </KeyboardAvoidingView>
     );
   }
@@ -369,6 +446,16 @@ const st = makeStyles(() => ({
   googleText: { color: '#111', fontWeight: '700', fontSize: 13 },
   link: { color: C.amber, fontSize: 11, textAlign: 'center', marginTop: 14 },
   appVersion: { color: C.text3, fontSize: 10, textAlign: 'center', marginTop: 22, opacity: 0.6 },
+  hint: { color: C.text3, fontSize: 10, lineHeight: 14, marginTop: 8 },
+  pickerOverlay: {
+    flex: 1, backgroundColor: C.overlay, justifyContent: 'center', padding: 24,
+  },
+  pickerBox: {
+    backgroundColor: C.card, borderRadius: 14, borderWidth: 1, borderColor: C.border2, padding: 16,
+  },
+  pickerTitle: { color: C.amber, fontSize: 15, fontWeight: '800', marginBottom: 10 },
+  pickerRow: { paddingVertical: 11, paddingHorizontal: 10, borderRadius: 8 },
+  pickerRowText: { color: C.text, fontSize: 13 },
   header: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
     paddingHorizontal: 16, paddingBottom: 10,

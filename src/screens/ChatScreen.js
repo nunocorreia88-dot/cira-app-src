@@ -1,5 +1,6 @@
 // Chat interno do clube (coleção `club_chat`, a mesma do site).
-// Só membros com equipa atribuída e conta aprovada podem escrever.
+// Basta a conta estar aprovada (o site v12.15 também deixa entrar membros
+// independentes e de clubes externos).
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   View, Text, ScrollView, TextInput, TouchableOpacity,
@@ -10,16 +11,12 @@ import { Loading, Empty } from '../components';
 import { fetchClubChat, sendClubChatMessage, deleteClubChatMessage } from '../data';
 import { timeAgo, normRole, isAdmin, canPublish } from '../utils';
 
-const SEM_EQUIPA = ['independente', 'sem equipa', 'externo', ''];
-
-/** Quem pode usar o chat: aprovado, cargo != Convidado e com equipa. */
+/** Quem pode usar o chat: conta aprovada (cargo != Convidado). */
 function podeUsarChat(profile) {
   if (!profile) return false;
   if (isAdmin(profile)) return true;
   if (profile.pendingApproval !== false) return false;
-  if (normRole(profile.role) === 'convidado') return false;
-  const equipa = String(profile.team || '').trim().toLowerCase();
-  return !SEM_EQUIPA.includes(equipa);
+  return normRole(profile.role) !== 'convidado';
 }
 
 export default function ChatScreen({ profile }) {
