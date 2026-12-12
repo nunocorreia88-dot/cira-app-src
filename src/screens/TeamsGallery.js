@@ -59,7 +59,7 @@ export function TeamsScreen() {
                     <Image source={{ uri: t.logoUrl }} style={st.logo} />
                   ) : (
                     <View style={[st.logo, st.logoEmpty]}>
-                      <Text style={{ color: C.amber, fontWeight: '800', fontSize: 14 }}>
+                      <Text style={{ color: C.amber, fontWeight: 'bold', fontSize: 14 }}>
                         {(t.tag || t.name || '?').slice(0, 3).toUpperCase()}
                       </Text>
                     </View>
@@ -84,7 +84,7 @@ export function TeamsScreen() {
                 <Image source={{ uri: open.logoUrl }} style={st.logoBig} />
               ) : (
                 <View style={[st.logoBig, st.logoEmpty]}>
-                  <Text style={{ color: C.amber, fontWeight: '800', fontSize: 20 }}>
+                  <Text style={{ color: C.amber, fontWeight: 'bold', fontSize: 20 }}>
                     {(open.tag || open.name || '?').slice(0, 3).toUpperCase()}
                   </Text>
                 </View>
@@ -190,7 +190,7 @@ export function GalleryScreen() {
 }
 
 const st = makeStyles(() => ({
-  h1: { color: C.text, fontSize: 22, fontWeight: '800' },
+  h1: { color: C.text, fontSize: 22, fontWeight: 'bold' },
   sub: { color: C.text3, fontSize: 12, marginTop: 2 },
   logo: { width: 46, height: 46, borderRadius: 10, backgroundColor: C.bg },
   logoBig: { width: 72, height: 72, borderRadius: 14, backgroundColor: C.bg },

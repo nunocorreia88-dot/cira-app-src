@@ -9,14 +9,20 @@ import {
 import { C, makeStyles } from '../theme';
 import { Loading, Empty } from '../components';
 import { fetchClubChat, sendClubChatMessage, deleteClubChatMessage } from '../data';
-import { timeAgo, normRole, isAdmin, canPublish } from '../utils';
+import { timeAgo, normRole, canPublish } from '../utils';
 
-/** Quem pode usar o chat: conta aprovada (cargo != Convidado). */
+// Equipas que não contam como equipa: as regras do Firestore também as excluem do chat.
+const SEM_EQUIPA = ['', 'independente', 'sem equipa', 'externo', 'clube externo'];
+
+/** Quem pode usar o chat: conta aprovada (cargo != Convidado) e com equipa.
+ *  É esta a regra do Firestore (`club_chat`), por isso a app tem de perguntar
+ *  o mesmo — senão o envio é recusado pelas regras ("sem permissões"). */
 function podeUsarChat(profile) {
   if (!profile) return false;
-  if (isAdmin(profile)) return true;
   if (profile.pendingApproval !== false) return false;
-  return normRole(profile.role) !== 'convidado';
+  if (normRole(profile.role) === 'convidado') return false;
+  const equipa = String(profile.team || '').trim().toLowerCase();
+  return !SEM_EQUIPA.includes(equipa);
 }
 
 export default function ChatScreen({ profile }) {
@@ -89,7 +95,10 @@ export default function ChatScreen({ profile }) {
     return (
       <Empty
         icon="🔒"
-        text="O chat do clube é só para membros aprovados com equipa atribuída. Fala com o Comando se achas que devias ter acesso."
+        text={'O chat do clube é só para membros aprovados e com equipa atribuída.\n\n'
+          + 'A tua conta: ' + (profile?.role || 'sem cargo') + ' · equipa: '
+          + (String(profile?.team || '').trim() || 'sem equipa') + '.\n\n'
+          + 'Fala com o Comando para te atribuírem uma equipa.'}
       />
     );
   }
@@ -152,7 +161,7 @@ export default function ChatScreen({ profile }) {
           disabled={busy || !texto.trim()}
           style={[st.send, (busy || !texto.trim()) && { opacity: 0.4 }]}
         >
-          <Text style={{ color: C.onAccent, fontSize: 16, fontWeight: '800' }}>➤</Text>
+          <Text style={{ color: C.onAccent, fontSize: 16, fontWeight: 'bold' }}>➤</Text>
         </TouchableOpacity>
       </View>
     </KeyboardAvoidingView>
@@ -161,12 +170,12 @@ export default function ChatScreen({ profile }) {
 
 const st = makeStyles(() => ({
   header: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 8 },
-  h1: { color: C.text, fontSize: 22, fontWeight: '800' },
+  h1: { color: C.text, fontSize: 22, fontWeight: 'bold' },
   sub: { color: C.text3, fontSize: 12, marginTop: 2 },
   bubble: { borderRadius: 12, padding: 10, marginBottom: 8, maxWidth: '85%' },
   mine: { alignSelf: 'flex-end', backgroundColor: C.amber },
   other: { alignSelf: 'flex-start', backgroundColor: C.card, borderWidth: 1, borderColor: C.border },
-  autor: { color: C.amber, fontSize: 10, fontWeight: '800', marginBottom: 3 },
+  autor: { color: C.amber, fontSize: 10, fontWeight: 'bold', marginBottom: 3 },
   msg: { color: C.text, fontSize: 13, lineHeight: 19 },
   when: { color: C.text3, fontSize: 9, marginTop: 4, textAlign: 'right' },
   inputBar: {

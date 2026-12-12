@@ -345,7 +345,7 @@ function MarketplaceForm({ visible, profile, busy, setBusy, onClose, onDone }) {
         style={{ flexDirection: 'row', alignItems: 'center', marginTop: 4 }}
       >
         <View style={[st.check, showWhatsapp && st.checkOn]}>
-          {showWhatsapp && <Text style={{ color: C.onAccent, fontSize: 10, fontWeight: '900' }}>✓</Text>}
+          {showWhatsapp && <Text style={{ color: C.onAccent, fontSize: 10, fontWeight: 'bold' }}>✓</Text>}
         </View>
         <Text style={{ color: C.text2, fontSize: 11, marginLeft: 8 }}>
           Mostrar botão de contacto WhatsApp
@@ -356,13 +356,13 @@ function MarketplaceForm({ visible, profile, busy, setBusy, onClose, onDone }) {
 }
 
 const st = makeStyles(() => ({
-  h1: { color: C.text, fontSize: 22, fontWeight: '800' },
+  h1: { color: C.text, fontSize: 22, fontWeight: 'bold' },
   sub: { color: C.text3, fontSize: 12, marginTop: 2 },
   thumb: { width: 74, height: 74, borderRadius: 10, backgroundColor: C.surface },
   thumbEmpty: { alignItems: 'center', justifyContent: 'center' },
   photo: { width: '100%', height: 190, borderRadius: 12, backgroundColor: C.surface },
   title: { color: C.text, fontSize: 14, fontWeight: '700', flex: 1, paddingRight: 6 },
-  price: { color: C.amber, fontSize: 15, fontWeight: '800', marginTop: 3 },
+  price: { color: C.amber, fontSize: 15, fontWeight: 'bold', marginTop: 3 },
   meta: { color: C.text3, fontSize: 11, marginTop: 2 },
   desc: { color: C.text2, fontSize: 13, lineHeight: 20 },
   label: { color: C.text2, fontSize: 11, fontWeight: '700', marginTop: 12, marginBottom: 6 },

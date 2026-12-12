@@ -264,7 +264,7 @@ function FieldForm({ campo, teams, profile, busy, setBusy, onClose, onDone }) {
 }
 
 const st = makeStyles(() => ({
-  h1: { color: C.text, fontSize: 22, fontWeight: '800' },
+  h1: { color: C.text, fontSize: 22, fontWeight: 'bold' },
   sub: { color: C.text3, fontSize: 12, marginTop: 2 },
   title: { color: C.text, fontSize: 15, fontWeight: '700' },
   loc: { color: C.text2, fontSize: 12, marginTop: 4 },

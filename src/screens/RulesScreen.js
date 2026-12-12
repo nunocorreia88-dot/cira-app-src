@@ -76,9 +76,9 @@ export default function RulesScreen() {
 }
 
 const st = makeStyles(() => ({
-  h1: { color: C.text, fontSize: 22, fontWeight: '800' },
+  h1: { color: C.text, fontSize: 22, fontWeight: 'bold' },
   sub: { color: C.text3, fontSize: 12, marginTop: 2 },
-  titulo: { color: C.text, fontSize: 16, fontWeight: '800' },
+  titulo: { color: C.text, fontSize: 16, fontWeight: 'bold' },
   meta: { color: C.text3, fontSize: 10, marginTop: 3 },
   corpo: { color: C.text2, fontSize: 13, lineHeight: 21 },
   rodape: { color: C.text3, fontSize: 10, textAlign: 'center', marginTop: 20, lineHeight: 15 },

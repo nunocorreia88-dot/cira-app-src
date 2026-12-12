@@ -181,7 +181,7 @@ function RsvpBtn({ label, active, color, onPress, disabled }) {
       disabled={disabled}
       style={[st.rsvpBtn, active && { backgroundColor: color, borderColor: color }]}
     >
-      <Text style={[st.rsvpText, active && { color: C.onAccent, fontWeight: '800' }]}>{label}</Text>
+      <Text style={[st.rsvpText, active && { color: C.onAccent, fontWeight: 'bold' }]}>{label}</Text>
     </TouchableOpacity>
   );
 }
@@ -271,7 +271,7 @@ function EventDetail({ ev, onClose, userMap, profile, onRespond, busy }) {
 }
 
 const st = makeStyles(() => ({
-  h1: { color: C.text, fontSize: 22, fontWeight: '800' },
+  h1: { color: C.text, fontSize: 22, fontWeight: 'bold' },
   sub: { color: C.text3, fontSize: 12, marginTop: 2 },
   title: { color: C.text, fontSize: 15, fontWeight: '700' },
   date: { color: C.amber, fontSize: 12, marginTop: 3, fontWeight: '600' },

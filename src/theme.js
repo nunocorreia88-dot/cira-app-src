@@ -36,6 +36,7 @@ export const DARK = {
   amberSoft: 'rgba(245,158,11,0.12)',
   surface: '#27272a', // área de imagem/vídeo (fotos, miniaturas)
   green: '#10b981',
+  onGreen: '#ffffff',
   greenSoft: 'rgba(16,185,129,0.15)',
   red: '#ef4444',
   redSoft: 'rgba(239,68,68,0.15)',
@@ -66,6 +67,7 @@ export const LIGHT = {
   amberSoft: 'rgba(180,83,9,0.12)',
   surface: '#dcd9d3', // área de imagem/vídeo (cinza claro, não preto)
   green: '#047857',
+  onGreen: '#ffffff',
   greenSoft: 'rgba(4,120,87,0.12)',
   red: '#dc2626',
   redSoft: 'rgba(220,38,38,0.12)',

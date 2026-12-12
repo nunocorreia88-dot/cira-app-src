@@ -381,7 +381,7 @@ function AppInner() {
             <Image source={{ uri: profile.photoUrl }} style={st.headerAvatar} />
           ) : (
             <View style={[st.headerAvatar, { alignItems: 'center', justifyContent: 'center' }]}>
-              <Text style={{ color: C.amber, fontWeight: '800', fontSize: 12 }}>
+              <Text style={{ color: C.amber, fontWeight: 'bold', fontSize: 12 }}>
                 {(profile?.name || 'OP').slice(0, 2).toUpperCase()}
               </Text>
             </View>
@@ -401,7 +401,7 @@ function AppInner() {
             return (
               <TouchableOpacity key={t.key} onPress={() => setTab(t.key)} style={st.tabBtn} activeOpacity={0.7}>
                 <Text style={{ fontSize: 16, opacity: ativo ? 1 : 0.4 }}>{t.icon}</Text>
-                <Text style={[st.tabLabel, ativo && { color: C.amber, fontWeight: '800' }]}>{t.label}</Text>
+                <Text style={[st.tabLabel, ativo && { color: C.amber, fontWeight: 'bold' }]}>{t.label}</Text>
                 {ativo && <View style={st.tabUnderline} />}
               </TouchableOpacity>
             );
@@ -438,17 +438,17 @@ const st = makeStyles(() => ({
   splash: { flex: 1, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center' },
   authWrap: { flexGrow: 1, backgroundColor: C.bg, padding: 20, justifyContent: 'center' },
   logo: { width: 84, height: 84, borderRadius: 20, alignSelf: 'center' },
-  brand: { color: C.amber, fontSize: 30, fontWeight: '900', letterSpacing: 6, textAlign: 'center', marginTop: 12 },
+  brand: { color: C.amber, fontSize: 30, fontWeight: 'bold', letterSpacing: 6, textAlign: 'center', marginTop: 12 },
   brandSub: { color: C.text3, fontSize: 10, textAlign: 'center', marginTop: 4, marginBottom: 22 },
   authCard: { backgroundColor: C.card, borderRadius: 16, borderWidth: 1, borderColor: C.border, padding: 18 },
-  authTitle: { color: C.text, fontSize: 18, fontWeight: '800', marginBottom: 14 },
+  authTitle: { color: C.text, fontSize: 18, fontWeight: 'bold', marginBottom: 14 },
   label: { color: C.text2, fontSize: 11, fontWeight: '700', marginBottom: 5, marginTop: 8 },
   input: {
     backgroundColor: C.bg, borderWidth: 1, borderColor: C.border, borderRadius: 10,
     paddingHorizontal: 12, paddingVertical: 11, color: C.text, fontSize: 14,
   },
   primary: { backgroundColor: C.amber, borderRadius: 10, paddingVertical: 13, alignItems: 'center', marginTop: 18 },
-  primaryText: { color: C.onAccent, fontWeight: '800', fontSize: 14 },
+  primaryText: { color: C.onAccent, fontWeight: 'bold', fontSize: 14 },
   google: {
     backgroundColor: C.googleBg, borderRadius: 10, paddingVertical: 12, alignItems: 'center', marginTop: 10,
   },
@@ -462,7 +462,7 @@ const st = makeStyles(() => ({
   pickerBox: {
     backgroundColor: C.card, borderRadius: 14, borderWidth: 1, borderColor: C.border2, padding: 16,
   },
-  pickerTitle: { color: C.amber, fontSize: 15, fontWeight: '800', marginBottom: 10 },
+  pickerTitle: { color: C.amber, fontSize: 15, fontWeight: 'bold', marginBottom: 10 },
   pickerRow: { paddingVertical: 11, paddingHorizontal: 10, borderRadius: 8 },
   pickerRowText: { color: C.text, fontSize: 13 },
   header: {
@@ -470,7 +470,7 @@ const st = makeStyles(() => ({
     paddingHorizontal: 16, paddingBottom: 10,
     borderBottomWidth: 1, borderBottomColor: C.border, backgroundColor: C.overlaySoft,
   },
-  headerBrand: { color: C.amber, fontSize: 16, fontWeight: '900', letterSpacing: 3 },
+  headerBrand: { color: C.amber, fontSize: 16, fontWeight: 'bold', letterSpacing: 3 },
   headerSub: { color: C.text3, fontSize: 10, marginTop: 1 },
   headerAvatar: { width: 34, height: 34, borderRadius: 17, backgroundColor: C.surface, borderWidth: 1, borderColor: C.amber + '66' },
   tabbarWrap: {

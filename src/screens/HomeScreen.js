@@ -80,9 +80,9 @@ export default function HomeScreen({ profile }) {
         {nextEvent && (
           <Card style={{ marginTop: 16, backgroundColor: C.card2, borderColor: C.border2 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-              <Text style={{ color: C.amber, fontSize: 11, fontWeight: '800' }}>Próximo evento</Text>
+              <Text style={{ color: C.amber, fontSize: 11, fontWeight: 'bold' }}>Próximo evento</Text>
             </View>
-            <Text style={{ color: C.text, fontSize: 15, fontWeight: '800' }}>{nextEvent.title}</Text>
+            <Text style={{ color: C.text, fontSize: 15, fontWeight: 'bold' }}>{nextEvent.title}</Text>
             <Text style={{ color: C.text2, fontSize: 12, marginTop: 4 }}>
               {formatDate(nextEvent.date)}
             </Text>
@@ -161,8 +161,8 @@ export default function HomeScreen({ profile }) {
 }
 
 const st = makeStyles(() => ({
-  eyebrow: { color: C.amber, fontSize: 10, fontWeight: '800', letterSpacing: 2 },
-  h1: { color: C.text, fontSize: 22, fontWeight: '800', marginTop: 2 },
+  eyebrow: { color: C.amber, fontSize: 10, fontWeight: 'bold', letterSpacing: 2 },
+  h1: { color: C.text, fontSize: 22, fontWeight: 'bold', marginTop: 2 },
   sub: { color: C.text3, fontSize: 12, marginTop: 2 },
   bell: {
     width: 42, height: 42, borderRadius: 21, backgroundColor: C.card,
@@ -172,7 +172,7 @@ const st = makeStyles(() => ({
     position: 'absolute', top: -3, right: -3, backgroundColor: C.red,
     borderRadius: 9, minWidth: 18, height: 18, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4,
   },
-  bellBadgeText: { color: C.onAccent, fontSize: 9, fontWeight: '800' },
+  bellBadgeText: { color: C.onAccent, fontSize: 9, fontWeight: 'bold' },
   when: { color: C.text3, fontSize: 10 },
   postTitle: { color: C.text, fontSize: 15, fontWeight: '700', marginTop: 8 },
   postBody: { color: C.text2, fontSize: 12, lineHeight: 18, marginTop: 6 },

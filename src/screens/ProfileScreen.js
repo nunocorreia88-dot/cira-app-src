@@ -124,7 +124,7 @@ export default function ProfileScreen({ profile, onLogout, onRefresh }) {
             <View style={{ marginTop: 14 }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 5 }}>
                 <Text style={st.muted}>Assiduidade</Text>
-                <Text style={{ color: C.amber, fontSize: 12, fontWeight: '800' }}>{stats.rate}%</Text>
+                <Text style={{ color: C.amber, fontSize: 12, fontWeight: 'bold' }}>{stats.rate}%</Text>
               </View>
               <View style={st.barBg}><View style={[st.barFill, { width: `${stats.rate}%` }]} /></View>
               <Text style={[st.muted, { marginTop: 5 }]}>{stats.total} evento(s) com resposta</Text>
@@ -147,7 +147,7 @@ export default function ProfileScreen({ profile, onLogout, onRefresh }) {
                 style={[st.temaBtn, ativo && st.temaBtnAtivo]}
               >
                 <Text style={{ fontSize: 18 }}>{t.icon}</Text>
-                <Text style={[st.temaLabel, ativo && { color: C.amber, fontWeight: '800' }]}>{t.label}</Text>
+                <Text style={[st.temaLabel, ativo && { color: C.amber, fontWeight: 'bold' }]}>{t.label}</Text>
               </TouchableOpacity>
             );
           })}
@@ -205,7 +205,7 @@ function Row({ label, value, last }) {
 function Stat({ label, value, color }) {
   return (
     <View style={{ alignItems: 'center' }}>
-      <Text style={{ color, fontSize: 22, fontWeight: '800' }}>{value}</Text>
+      <Text style={{ color, fontSize: 22, fontWeight: 'bold' }}>{value}</Text>
       <Text style={st.muted}>{label}</Text>
     </View>
   );
@@ -223,10 +223,8 @@ function traduz(err) {
 const st = makeStyles(() => ({
   avatar: { width: 96, height: 96, borderRadius: 48, borderWidth: 2, borderColor: C.amber + '88' },
   avatarEmpty: { backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center' },
-  avatarText: { color: C.amber, fontSize: 30, fontWeight: '800' },
-  // A app inteira usa a fonte própria do Android (sans-serif), que ignora
-  // fontWeight com alguns valores — o nome ficava invisível no tema claro.
-  name: { color: C.text, fontSize: 20, fontFamily: 'sans-serif', fontWeight: 'bold', marginTop: 10 },
+  avatarText: { color: C.amber, fontSize: 30, fontWeight: 'bold' },
+  name: { color: C.text, fontSize: 20, fontWeight: 'bold', marginTop: 10 },
   sub: { color: C.text3, fontSize: 12, marginTop: 2 },
   muted: { color: C.text3, fontSize: 11 },
   row: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 10 },

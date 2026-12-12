@@ -131,7 +131,7 @@ const st = makeStyles(() => ({
   badge: {
     paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, borderWidth: 1, alignSelf: 'flex-start',
   },
-  badgeText: { fontSize: 9, fontWeight: '800', letterSpacing: 0.4 },
+  badgeText: { fontSize: 9, fontWeight: 'bold', letterSpacing: 0.4 },
   btn: {
     borderRadius: S.radiusSm, paddingVertical: 12, paddingHorizontal: 16,
     alignItems: 'center', justifyContent: 'center',
@@ -149,7 +149,7 @@ const st = makeStyles(() => ({
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
     marginTop: 20, marginBottom: 10,
   },
-  sectionTitle: { color: C.amber, fontSize: 12, fontWeight: '800', letterSpacing: 0.8, textTransform: 'uppercase' },
+  sectionTitle: { color: C.amber, fontSize: 12, fontWeight: 'bold', letterSpacing: 0.8, textTransform: 'uppercase' },
   chip: {
     paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20,
     borderWidth: 1, borderColor: C.border, backgroundColor: C.card, marginRight: 8,
@@ -167,5 +167,5 @@ const st = makeStyles(() => ({
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
     marginBottom: 14, borderBottomWidth: 1, borderBottomColor: C.border, paddingBottom: 10,
   },
-  sheetTitle: { color: C.amber, fontSize: 15, fontWeight: '800' },
+  sheetTitle: { color: C.amber, fontSize: 15, fontWeight: 'bold' },
 }));

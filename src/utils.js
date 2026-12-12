@@ -293,7 +293,7 @@ export const commonStyles = {
     borderRadius: 14,
     padding: 14,
   },
-  h1: { color: C.text, fontSize: 20, fontWeight: '800' },
+  h1: { color: C.text, fontSize: 20, fontWeight: 'bold' },
   h2: { color: C.text, fontSize: 15, fontWeight: '700' },
   label: { color: C.text2, fontSize: 11, marginBottom: 5, fontWeight: '600' },
   muted: { color: C.text3, fontSize: 11 },

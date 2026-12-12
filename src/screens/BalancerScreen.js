@@ -90,7 +90,7 @@ export default function BalancerScreen() {
       <Card style={{ marginTop: 16 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
           <Text style={st.cardTitle}>Confirmados</Text>
-          <Text style={{ color: C.amber, fontSize: 20, fontWeight: '800' }}>{participants.length}</Text>
+          <Text style={{ color: C.amber, fontSize: 20, fontWeight: 'bold' }}>{participants.length}</Text>
         </View>
         <Text style={st.muted}>
           {goingList.length} do CIRA + {externList.length} convidado(s) externo(s)
@@ -135,8 +135,8 @@ function FactionCard({ title, color, members }) {
   return (
     <View style={[st.faction, { borderColor: color + '66' }]}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 }}>
-        <Text style={{ color, fontSize: 12, fontWeight: '800', letterSpacing: 1 }}>{title}</Text>
-        <Text style={{ color, fontSize: 12, fontWeight: '800' }}>{members.length}</Text>
+        <Text style={{ color, fontSize: 12, fontWeight: 'bold', letterSpacing: 1 }}>{title}</Text>
+        <Text style={{ color, fontSize: 12, fontWeight: 'bold' }}>{members.length}</Text>
       </View>
       {members.map((m, i) => (
         <View key={m.uid + i} style={{ marginBottom: 5 }}>
@@ -149,7 +149,7 @@ function FactionCard({ title, color, members }) {
 }
 
 const st = makeStyles(() => ({
-  h1: { color: C.text, fontSize: 22, fontWeight: '800' },
+  h1: { color: C.text, fontSize: 22, fontWeight: 'bold' },
   sub: { color: C.text3, fontSize: 11, marginTop: 3, lineHeight: 16 },
   cardTitle: { color: C.text, fontSize: 14, fontWeight: '700' },
   muted: { color: C.text3, fontSize: 11, marginTop: 4 },

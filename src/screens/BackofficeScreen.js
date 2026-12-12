@@ -50,7 +50,7 @@ export default function BackofficeScreen({ profile }) {
             onPress={() => setSection(s.key)}
             style={[st.tab, section === s.key && st.tabActive]}
           >
-            <Text style={[st.tabText, section === s.key && { color: C.amber, fontWeight: '800' }]}>
+            <Text style={[st.tabText, section === s.key && { color: C.amber, fontWeight: 'bold' }]}>
               {s.icon}  {s.label}
             </Text>
           </TouchableOpacity>
@@ -127,7 +127,7 @@ function PendingAdmin({ profile }) {
           <Card key={u.id} style={{ marginTop: 12, borderColor: C.amber + '55' }}>
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               <View style={[st.avatar, { alignItems: 'center', justifyContent: 'center' }]}>
-                <Text style={{ color: C.amber, fontWeight: '800', fontSize: 12 }}>
+                <Text style={{ color: C.amber, fontWeight: 'bold', fontSize: 12 }}>
                   {(u.name || 'U').slice(0, 2).toUpperCase()}
                 </Text>
               </View>
@@ -147,7 +147,7 @@ function PendingAdmin({ profile }) {
                 title={busyId === u.id ? 'A aprovar...' : 'Aprovar'}
                 small
                 color={C.green}
-                textColor="#fff"
+                textColor={C.onGreen}
                 onPress={() => aprovar(u)}
                 disabled={busyId === u.id}
                 style={{ flex: 1 }}
@@ -630,7 +630,7 @@ function TeamsAdmin({ profile }) {
         <Card key={t.id} style={{ marginTop: 12, flexDirection: 'row', alignItems: 'center' }}>
           {t.logoUrl ? <Image source={{ uri: t.logoUrl }} style={st.logo} /> : (
             <View style={[st.logo, { alignItems: 'center', justifyContent: 'center' }]}>
-              <Text style={{ color: C.amber, fontWeight: '800' }}>{(t.tag || t.name || '?').slice(0, 3).toUpperCase()}</Text>
+              <Text style={{ color: C.amber, fontWeight: 'bold' }}>{(t.tag || t.name || '?').slice(0, 3).toUpperCase()}</Text>
             </View>
           )}
           <View style={{ flex: 1, marginLeft: 10 }}>
@@ -785,7 +785,7 @@ function UsersAdmin({ profile }) {
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                 {u.photoUrl ? <Image source={{ uri: u.photoUrl }} style={st.avatar} /> : (
                   <View style={[st.avatar, { alignItems: 'center', justifyContent: 'center' }]}>
-                    <Text style={{ color: C.amber, fontWeight: '800', fontSize: 12 }}>{(u.name || 'U').slice(0, 2).toUpperCase()}</Text>
+                    <Text style={{ color: C.amber, fontWeight: 'bold', fontSize: 12 }}>{(u.name || 'U').slice(0, 2).toUpperCase()}</Text>
                   </View>
                 )}
                 <View style={{ flex: 1, marginLeft: 10 }}>
@@ -799,7 +799,7 @@ function UsersAdmin({ profile }) {
               <View style={{ flexDirection: 'row', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
                 <Btn title="Editar" small outline color={C.amber} onPress={() => openEdit(u)} />
                 {pend && canApproveUser(profile, u) && (
-                  <Btn title="Aprovar" small color={C.green} textColor="#fff" onPress={() => aprovar(u)} />
+                  <Btn title="Aprovar" small color={C.green} textColor={C.onGreen} onPress={() => aprovar(u)} />
                 )}
                 {isAdmin(profile) && <Btn title="Apagar" small outline color={C.red} onPress={() => apagar(u)} />}
               </View>
@@ -854,7 +854,7 @@ const st = makeStyles(() => ({
   tab: { paddingHorizontal: 12, paddingVertical: 8, marginRight: 4, borderRadius: 8 },
   tabActive: { backgroundColor: C.amberSoft },
   tabText: { color: C.text2, fontSize: 12 },
-  h1: { color: C.text, fontSize: 20, fontWeight: '800' },
+  h1: { color: C.text, fontSize: 20, fontWeight: 'bold' },
   sub: { color: C.text3, fontSize: 12, marginTop: 2 },
   label: { color: C.text2, fontSize: 11, fontWeight: '700', marginBottom: 6 },
   itemTitle: { color: C.text, fontSize: 14, fontWeight: '700' },
