@@ -6,7 +6,18 @@
 // StyleSheet com as cores do tema ativo. Ao mudar de tema, o App.js troca a
 // `key` da árvore e tudo é redesenhado com os estilos novos.
 //   `C` é um objeto Proxy: lê sempre as cores do tema ativo no momento.
-import { Appearance, StyleSheet } from 'react-native';
+// StyleSheet.create devolve objetos que o React Native congela: os estilos ficam
+// em objetos normais (o React Native aceita objetos simples em style={}).
+import { Appearance } from 'react-native';
+
+const StyleSheet = {
+  create: (obj) => {
+    const out = {};
+    for (const k in obj) out[k] = obj[k] && typeof obj[k] === 'object' ? Object.assign({}, obj[k]) : obj[k];
+    return out;
+  },
+  flatten: (s) => (Array.isArray(s) ? Object.assign({}, ...s.filter(Boolean)) : s),
+};
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 /* ---------------- PALETAS ---------------- */
