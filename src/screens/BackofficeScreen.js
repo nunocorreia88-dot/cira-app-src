@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import {
   View, Text, ScrollView, Alert, TouchableOpacity, Image, TextInput,
 } from 'react-native';
-import { C, ALL_RANKS, ACCESS_ROLES } from '../theme';
+import { C, ALL_RANKS, ACCESS_ROLES, makeStyles } from '../theme';
 import { Card, Badge, Btn, Field, Loading, Empty, SectionTitle, Chip, ModalSheet } from '../components';
 import {
   fetchNews, fetchAar, fetchEvents, fetchGallery, fetchTeams, fetchUsers,
