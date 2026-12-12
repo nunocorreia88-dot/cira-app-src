@@ -96,10 +96,13 @@ function AppInner() {
   // quando o tema muda (claro ↔ escuro).
   useEffect(() => {
     let vivo = true;
-    initTheme().then((ativo) => { if (vivo) setTema(ativo); });
+    // Depois do primeiro desenho: o arranque nunca fica à espera do armazenamento.
+    const t = setTimeout(() => {
+      initTheme().then((ativo) => { if (vivo) setTema(ativo); }).catch(() => {});
+    }, 0);
     watchSystemTheme();
     const unsub = subscribeTheme((ativo) => setTema(ativo));
-    return () => { vivo = false; unsub(); };
+    return () => { vivo = false; clearTimeout(t); unsub(); };
   }, []);
 
   const refreshProfile = useCallback(async (u) => {
@@ -118,8 +121,14 @@ function AppInner() {
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (u) => {
       setUser(u);
-      await refreshProfile(u);
-      setLoading(false);
+      try {
+        await refreshProfile(u);
+      } catch (e) {
+        // sem rede ou Firestore a falhar: entra na mesma, sem perfil
+        setProfile(null);
+      } finally {
+        setLoading(false);
+      }
     });
     return unsub;
   }, [refreshProfile]);

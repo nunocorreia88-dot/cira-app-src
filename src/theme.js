@@ -143,15 +143,17 @@ export function applyTheme(novoMode) {
   return active;
 }
 
-/** Lê a escolha guardada e aplica-a. Chamar uma vez no arranque. */
+/**
+ * Aplica a escolha guardada. Chamar uma vez, depois do primeiro desenho
+ * (num setTimeout), para o arranque nunca esperar pelo armazenamento:
+ * o tema efetivo só muda se a escolha guardada for diferente do que já está.
+ */
 export async function initTheme() {
-  try {
-    const saved = await AsyncStorage.getItem(STORAGE_KEY);
-    if (saved === 'claro' || saved === 'escuro' || saved === 'auto') mode = saved;
-  } catch (_) {}
-  active = resolveTheme(mode);
-  // No arranque não há estilos criados: nada a reconstruir, só avisar.
-  listeners.forEach((fn) => { try { fn(active, mode); } catch (_) {} });
+  let saved = null;
+  try { saved = await AsyncStorage.getItem(STORAGE_KEY); } catch (_) { saved = null; }
+  if (saved === 'claro' || saved === 'escuro' || saved === 'auto') {
+    if (saved !== mode || resolveTheme(saved) !== active) applyTheme(saved);
+  }
   return active;
 }
 
