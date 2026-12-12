@@ -2,15 +2,11 @@
 // A app tem três: escuro, claro e automático (segue o telemóvel).
 //
 // COMO FUNCIONA
-// Cada ecrã declara os estilos com `StyleSheet.create(...)` a partir de `C`,
-// por isso os estilos ficam presos às cores da altura em que o módulo carrega.
-// Em vez de reescrever os 10 ecrãs, o tema faz duas coisas:
-//   1. `C` é um objeto Proxy: lê sempre as cores do tema ativo no momento.
-//   2. `applyTheme('claro'|'escuro')` volta a criar todos os StyleSheet a
-//      partir do tema ativo (mexe nos `styles` que o StyleSheet guarda) e
-//      rebenta a cache de `StyleSheet.create` para as criações futuras.
-// Resultado: mudar de tema é imediato, sem reiniciar a app e sem tocar nos ecrãs.
-import { Appearance, StyleSheet, Platform, UIManager } from 'react-native';
+// Cada ecrã declara os estilos com `makeStyles(() => ({...}))`, que cria o
+// StyleSheet com as cores do tema ativo. Ao mudar de tema, o App.js troca a
+// `key` da árvore e tudo é redesenhado com os estilos novos.
+//   `C` é um objeto Proxy: lê sempre as cores do tema ativo no momento.
+import { Appearance, StyleSheet } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 /* ---------------- PALETAS ---------------- */
@@ -120,84 +116,12 @@ export const C = new Proxy({}, {
   },
 });
 
-/* ---------------- StyleSheet: recriar com o tema novo ---------------- */
-
-// Guarda os argumentos de cada StyleSheet.create e o objeto devolvido.
-const registry = [];
-const realCreate = StyleSheet.create.bind(StyleSheet);
-let cacheCleared = false;
-
-StyleSheet.create = function patchedCreate(...args) {
-  const obj = realCreate(...args);
-  registry.push({ args, obj });
-  return obj;
-};
-
-/**
- * Substitui, dentro de um valor de estilo, tudo o que aponta para a paleta
- * antiga por um valor novo calculado com a paleta atual. Os valores das cores
- * são únicos dentro da paleta, por isso a substituição é segura.
- */
-function rethemeValue(v) {
-  if (typeof v === 'string') {
-    for (const key of Object.keys(DARK)) {
-      const old = DARK[key];
-      const now = C[key];
-      if (typeof old === 'string' && typeof now === 'string' && v === old) return now;
-    }
-    return v;
-  }
-  if (Array.isArray(v)) return v.map(rethemeValue);
-  if (v && typeof v === 'object') {
-    const out = {};
-    for (const k of Object.keys(v)) out[k] = rethemeValue(v[k]);
-    return out;
-  }
-  return v;
-}
-
-function rebuildAllStyles() {
-  // 1. volta a calcular as definições com a paleta ativa
-  for (const entry of registry) {
-    const flat = {};
-    for (const arg of entry.args) {
-      if (arg && typeof arg === 'object') Object.assign(flat, arg);
-    }
-    const fresh = {};
-    for (const name of Object.keys(flat)) fresh[name] = rethemeValue(flat[name]);
-    const rebuilt = realCreate(fresh);
-    // 2. escreve nos mesmos objetos que os componentes já usam
-    for (const name of Object.keys(rebuilt)) {
-      entry.obj[name] = rebuilt[name];
-    }
-  }
-}
+/* ---------------- Estilos ---------------- */
 
 /** Cria o StyleSheet já com as cores certas para o tema ativo. */
 export function makeStyles(factory) {
-  return StyleSheet.create(rethemeValue(factory()));
+  return StyleSheet.create(factory());
 }
-
-function clearStyleSheetCache() {
-  if (cacheCleared) return;
-  cacheCleared = true;
-  try {
-    const cache = StyleSheet.flatten && StyleSheet.flatten({});
-    if (cache && typeof cache === 'object') Object.keys(cache).forEach((k) => delete cache[k]);
-  } catch (_) {}
-  try {
-    const cs = StyleSheet.__createCache;
-    if (cs) {
-      if (cs.styles) Object.keys(cs.styles).forEach((k) => delete cs.styles[k]);
-      if (cs.sheets) Object.keys(cs.sheets).forEach((k) => delete cs.sheets[k]);
-    }
-  } catch (_) {}
-  if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
-    // nada a fazer — só garantimos que não rebenta em Hermes antigo
-  }
-}
-
-/* ---------------- Mudar de tema ---------------- */
 
 const listeners = new Set();
 
@@ -214,11 +138,7 @@ export function subscribeTheme(fn) {
 export function applyTheme(novoMode) {
   mode = novoMode === 'claro' || novoMode === 'escuro' ? novoMode : 'auto';
   const next = resolveTheme(mode);
-  if (next !== active) {
-    active = next;
-    rebuildAllStyles();
-    clearStyleSheetCache();
-  }
+  active = next;
   listeners.forEach((fn) => { try { fn(active, mode); } catch (_) {} });
   return active;
 }

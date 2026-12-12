@@ -358,7 +358,7 @@ function AppInner() {
   ];
 
   return (
-    <View style={{ flex: 1, backgroundColor: C.bg }}>
+    <View key={tema} style={{ flex: 1, backgroundColor: C.bg }}>
       <StatusBar style={tema === 'claro' ? 'dark' : 'light'} />
 
       {/* Topo: marca + avatar */}
