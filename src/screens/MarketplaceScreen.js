@@ -3,10 +3,10 @@
 // preço, descrição, foto e contacto WhatsApp opcional.
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  View, Text, ScrollView, RefreshControl, StyleSheet, TouchableOpacity,
+  View, Text, ScrollView, RefreshControl, TouchableOpacity,
   Alert, Image, Linking, TextInput,
 } from 'react-native';
-import { C } from '../theme';
+import { C, makeStyles } from '../theme';
 import { Card, Badge, Btn, Field, Loading, Empty, SectionTitle, Chip, ModalSheet } from '../components';
 import {
   fetchMarketplace, createMarketplace, updateMarketplace,
@@ -355,12 +355,12 @@ function MarketplaceForm({ visible, profile, busy, setBusy, onClose, onDone }) {
   );
 }
 
-const st = StyleSheet.create({
+const st = makeStyles(() => ({
   h1: { color: C.text, fontSize: 22, fontWeight: '800' },
   sub: { color: C.text3, fontSize: 12, marginTop: 2 },
-  thumb: { width: 74, height: 74, borderRadius: 10, backgroundColor: C.card2 },
+  thumb: { width: 74, height: 74, borderRadius: 10, backgroundColor: C.surface },
   thumbEmpty: { alignItems: 'center', justifyContent: 'center' },
-  photo: { width: '100%', height: 190, borderRadius: 12, backgroundColor: C.card2 },
+  photo: { width: '100%', height: 190, borderRadius: 12, backgroundColor: C.surface },
   title: { color: C.text, fontSize: 14, fontWeight: '700', flex: 1, paddingRight: 6 },
   price: { color: C.amber, fontSize: 15, fontWeight: '800', marginTop: 3 },
   meta: { color: C.text3, fontSize: 11, marginTop: 2 },
@@ -371,10 +371,10 @@ const st = StyleSheet.create({
     paddingHorizontal: 12, paddingVertical: 10, color: C.text, fontSize: 13,
     minHeight: 90, textAlignVertical: 'top',
   },
-  preview: { width: '100%', height: 160, borderRadius: 10, backgroundColor: C.card2 },
+  preview: { width: '100%', height: 160, borderRadius: 10, backgroundColor: C.surface },
   check: {
     width: 20, height: 20, borderRadius: 5, borderWidth: 1.5, borderColor: C.border2,
     alignItems: 'center', justifyContent: 'center',
   },
   checkOn: { backgroundColor: C.amber, borderColor: C.amber },
-});
+}));

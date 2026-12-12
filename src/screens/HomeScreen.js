@@ -1,9 +1,9 @@
 // Início: feed de comunicados + AAR, e notificações.
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  View, Text, ScrollView, RefreshControl, StyleSheet, TouchableOpacity, Alert,
+  View, Text, ScrollView, RefreshControl, TouchableOpacity, Alert,
 } from 'react-native';
-import { C } from '../theme';
+import { C, makeStyles } from '../theme';
 import { Card, Badge, Btn, Loading, Empty, SectionTitle, Chip, ModalSheet } from '../components';
 import { formatDate, timeAgo, stripHtml } from '../utils';
 import { fetchFeed, fetchNotifications, fetchEvents } from '../data';
@@ -160,7 +160,7 @@ export default function HomeScreen({ profile }) {
   );
 }
 
-const st = StyleSheet.create({
+const st = makeStyles(() => ({
   eyebrow: { color: C.amber, fontSize: 10, fontWeight: '800', letterSpacing: 2 },
   h1: { color: C.text, fontSize: 22, fontWeight: '800', marginTop: 2 },
   sub: { color: C.text3, fontSize: 12, marginTop: 2 },
@@ -182,4 +182,4 @@ const st = StyleSheet.create({
   notifTitle: { color: C.text, fontSize: 13, fontWeight: '700' },
   notifText: { color: C.text2, fontSize: 11, marginTop: 2 },
   notifWhen: { color: C.text3, fontSize: 9, marginTop: 3 },
-});
+}));

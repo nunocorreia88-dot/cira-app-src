@@ -1,9 +1,9 @@
 // Equipas e Galeria.
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  View, Text, ScrollView, RefreshControl, StyleSheet, Image, TouchableOpacity, Alert, FlatList, Dimensions,
+  View, Text, ScrollView, RefreshControl, Image, TouchableOpacity, Alert, FlatList, Dimensions,
 } from 'react-native';
-import { C } from '../theme';
+import { C, makeStyles } from '../theme';
 import { Card, Badge, Loading, Empty, SectionTitle, Chip, ModalSheet, Btn } from '../components';
 import { fetchTeams, fetchGallery, fetchUsers } from '../data';
 import { stripHtml, formatDate } from '../utils';
@@ -189,7 +189,7 @@ export function GalleryScreen() {
   );
 }
 
-const st = StyleSheet.create({
+const st = makeStyles(() => ({
   h1: { color: C.text, fontSize: 22, fontWeight: '800' },
   sub: { color: C.text3, fontSize: 12, marginTop: 2 },
   logo: { width: 46, height: 46, borderRadius: 10, backgroundColor: C.bg },
@@ -206,4 +206,4 @@ const st = StyleSheet.create({
   tile: { width: TILE, height: TILE, borderRadius: 10, backgroundColor: C.card },
   videoTile: { alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: C.border2, padding: 4 },
   videoLabel: { color: C.text3, fontSize: 8, textAlign: 'center', marginTop: 4 },
-});
+}));

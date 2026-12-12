@@ -1,12 +1,12 @@
 // Perfil: dados do operador, assiduidade e alteração de palavra-passe.
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  View, Text, ScrollView, StyleSheet, Image, Alert, TouchableOpacity,
+  View, Text, ScrollView, Image, Alert, TouchableOpacity,
 } from 'react-native';
 import {
   EmailAuthProvider, reauthenticateWithCredential, updatePassword, sendPasswordResetEmail,
 } from 'firebase/auth';
-import { C } from '../theme';
+import { C, S, makeStyles, getThemeMode, setThemeMode, subscribeTheme } from '../theme';
 import { Card, Badge, Btn, Field, SectionTitle, ModalSheet } from '../components';
 import { fetchEvents, fetchUsers } from '../data';
 import { auth } from '../firebase';
@@ -15,8 +15,15 @@ import appJson from '../../app.json';
 const APP_VERSION = appJson?.expo?.version || '1.0.0';
 const APP_BUILD = appJson?.expo?.android?.versionCode || 0;
 
+const TEMAS = [
+  { key: 'claro', label: 'Claro', icon: '☀️' },
+  { key: 'escuro', label: 'Escuro', icon: '🌙' },
+  { key: 'auto', label: 'Automático', icon: '📱' },
+];
+
 export default function ProfileScreen({ profile, onLogout, onRefresh }) {
   const [stats, setStats] = useState(null);
+  const [tema, setTema] = useState(getThemeMode());
   const [showPass, setShowPass] = useState(false);
   const [oldPass, setOldPass] = useState('');
   const [newPass, setNewPass] = useState('');
@@ -39,6 +46,11 @@ export default function ProfileScreen({ profile, onLogout, onRefresh }) {
   }, [profile?.uid]);
 
   useEffect(() => { loadStats(); }, [loadStats]);
+
+  // Se o tema mudar (aqui ou por o telemóvel mudar), o seletor acompanha
+  useEffect(() => subscribeTheme((_ativo, modo) => setTema(modo)), []);
+
+  const escolherTema = (key) => { setTema(key); setThemeMode(key); };
 
   const hasPassword = !!auth.currentUser?.providerData?.some((p) => p.providerId === 'password');
 
@@ -121,6 +133,27 @@ export default function ProfileScreen({ profile, onLogout, onRefresh }) {
         )}
       </Card>
 
+      <SectionTitle>Tema</SectionTitle>
+      <Card>
+        <Text style={st.muted}>Escolhe o aspeto da app. Em “Automático” segue o tema do telemóvel.</Text>
+        <View style={st.temaRow}>
+          {TEMAS.map((t) => {
+            const ativo = tema === t.key;
+            return (
+              <TouchableOpacity
+                key={t.key}
+                onPress={() => escolherTema(t.key)}
+                activeOpacity={0.75}
+                style={[st.temaBtn, ativo && st.temaBtnAtivo]}
+              >
+                <Text style={{ fontSize: 18 }}>{t.icon}</Text>
+                <Text style={[st.temaLabel, ativo && { color: C.amber, fontWeight: '800' }]}>{t.label}</Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+      </Card>
+
       <SectionTitle>Segurança</SectionTitle>
       <Btn
         title={hasPassword ? 'Alterar palavra-passe' : 'Definir palavra-passe'}
@@ -187,9 +220,9 @@ function traduz(err) {
   return err?.message || 'Erro desconhecido.';
 }
 
-const st = StyleSheet.create({
+const st = makeStyles(() => ({
   avatar: { width: 96, height: 96, borderRadius: 48, borderWidth: 2, borderColor: C.amber + '88' },
-  avatarEmpty: { backgroundColor: C.card2, alignItems: 'center', justifyContent: 'center' },
+  avatarEmpty: { backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center' },
   avatarText: { color: C.amber, fontSize: 30, fontWeight: '800' },
   name: { color: C.text, fontSize: 20, fontWeight: '800', marginTop: 10 },
   sub: { color: C.text3, fontSize: 12, marginTop: 2 },
@@ -197,6 +230,13 @@ const st = StyleSheet.create({
   row: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 10 },
   rowLabel: { color: C.text3, fontSize: 12 },
   rowValue: { color: C.text, fontSize: 12, fontWeight: '600', flex: 1, textAlign: 'right', marginLeft: 12 },
-  barBg: { height: 7, backgroundColor: C.card2, borderRadius: 4, overflow: 'hidden' },
+  temaRow: { flexDirection: 'row', gap: 8, marginTop: 12 },
+  temaBtn: {
+    flex: 1, alignItems: 'center', paddingVertical: 12, borderRadius: S.radiusSm,
+    borderWidth: 1, borderColor: C.border, backgroundColor: C.bg,
+  },
+  temaBtnAtivo: { borderColor: C.amber, backgroundColor: C.amberSoft },
+  temaLabel: { color: C.text2, fontSize: 11, marginTop: 5 },
+  barBg: { height: 7, backgroundColor: C.surface, borderRadius: 4, overflow: 'hidden' },
   barFill: { height: 7, backgroundColor: C.amber, borderRadius: 4 },
-});
+}));

@@ -1,7 +1,7 @@
 // Backoffice: notícias, AAR, eventos, galeria, equipas e utilizadores.
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  View, Text, ScrollView, StyleSheet, Alert, TouchableOpacity, Image, TextInput,
+  View, Text, ScrollView, Alert, TouchableOpacity, Image, TextInput,
 } from 'react-native';
 import { C, ALL_RANKS, ACCESS_ROLES } from '../theme';
 import { Card, Badge, Btn, Field, Loading, Empty, SectionTitle, Chip, ModalSheet } from '../components';
@@ -848,7 +848,7 @@ function UsersAdmin({ profile }) {
   );
 }
 
-const st = StyleSheet.create({
+const st = makeStyles(() => ({
   tabs: { flexGrow: 0, borderBottomWidth: 1, borderBottomColor: C.border, paddingVertical: 8 },
   tab: { paddingHorizontal: 12, paddingVertical: 8, marginRight: 4, borderRadius: 8 },
   tabActive: { backgroundColor: C.amberSoft },
@@ -861,9 +861,9 @@ const st = StyleSheet.create({
   itemBody: { color: C.text2, fontSize: 12, marginTop: 6, lineHeight: 17 },
   muted: { color: C.text3, fontSize: 10 },
   logo: { width: 42, height: 42, borderRadius: 8, backgroundColor: C.bg },
-  avatar: { width: 38, height: 38, borderRadius: 19, backgroundColor: C.card2 },
+  avatar: { width: 38, height: 38, borderRadius: 19, backgroundColor: C.surface },
   search: {
     backgroundColor: C.bg, borderWidth: 1, borderColor: C.border, borderRadius: 10,
     paddingHorizontal: 12, paddingVertical: 10, color: C.text, fontSize: 13, marginTop: 12,
   },
-});
+}));

@@ -2,10 +2,10 @@
 // Só membros com equipa atribuída e conta aprovada podem escrever.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  View, Text, ScrollView, StyleSheet, TextInput, TouchableOpacity,
+  View, Text, ScrollView, TextInput, TouchableOpacity,
   Alert, KeyboardAvoidingView, Platform, RefreshControl,
 } from 'react-native';
-import { C } from '../theme';
+import { C, makeStyles } from '../theme';
 import { Loading, Empty } from '../components';
 import { fetchClubChat, sendClubChatMessage, deleteClubChatMessage } from '../data';
 import { timeAgo, normRole, isAdmin, canPublish } from '../utils';
@@ -162,7 +162,7 @@ export default function ChatScreen({ profile }) {
   );
 }
 
-const st = StyleSheet.create({
+const st = makeStyles(() => ({
   header: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 8 },
   h1: { color: C.text, fontSize: 22, fontWeight: '800' },
   sub: { color: C.text3, fontSize: 12, marginTop: 2 },
@@ -186,4 +186,4 @@ const st = StyleSheet.create({
     width: 40, height: 40, borderRadius: 20, backgroundColor: C.amber,
     alignItems: 'center', justifyContent: 'center',
   },
-});
+}));

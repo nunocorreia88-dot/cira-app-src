@@ -3,7 +3,7 @@
 // equipas, galeria, perfil e backoffice completo.
 import React, { useEffect, useState, useCallback } from 'react';
 import {
-  StyleSheet, Text, View, TextInput, TouchableOpacity, Alert,
+  Text, View, TextInput, TouchableOpacity, Alert,
   ActivityIndicator, ScrollView, Image, KeyboardAvoidingView, Platform,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
@@ -17,7 +17,7 @@ import {
 } from 'firebase/auth';
 import { doc, getDoc } from 'firebase/firestore';
 import { auth, db } from './src/firebase';
-import { C } from './src/theme';
+import { C, makeStyles, initTheme, watchSystemTheme, subscribeTheme, getActiveTheme } from './src/theme';
 import { getUser, createUserRecord } from './src/data';
 import { canPublish, canManageUsers } from './src/utils';
 import appJson from './app.json';
@@ -85,6 +85,17 @@ function AppInner() {
   const [email, setEmail] = useState('');
   const [pass, setPass] = useState('');
   const [name, setName] = useState('');
+  const [tema, setTema] = useState(getActiveTheme());
+
+  // Tema: lê a escolha guardada, passa a seguir o telemóvel e redesenha
+  // quando o tema muda (claro ↔ escuro).
+  useEffect(() => {
+    let vivo = true;
+    initTheme().then((ativo) => { if (vivo) setTema(ativo); });
+    watchSystemTheme();
+    const unsub = subscribeTheme((ativo) => setTema(ativo));
+    return () => { vivo = false; unsub(); };
+  }, []);
 
   const refreshProfile = useCallback(async (u) => {
     if (!u) { setProfile(null); return; }
@@ -271,7 +282,7 @@ function AppInner() {
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
-      <StatusBar style="light" />
+      <StatusBar style={tema === 'claro' ? 'dark' : 'light'} />
 
       {/* Topo: marca + avatar */}
       <View style={[st.header, { paddingTop: Math.max(insets.top, 14) + 8 }]}>
@@ -337,7 +348,7 @@ function AppInner() {
   );
 }
 
-const st = StyleSheet.create({
+const st = makeStyles(() => ({
   splash: { flex: 1, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center' },
   authWrap: { flexGrow: 1, backgroundColor: C.bg, padding: 20, justifyContent: 'center' },
   logo: { width: 84, height: 84, borderRadius: 20, alignSelf: 'center' },
@@ -365,7 +376,7 @@ const st = StyleSheet.create({
   },
   headerBrand: { color: C.amber, fontSize: 16, fontWeight: '900', letterSpacing: 3 },
   headerSub: { color: C.text3, fontSize: 10, marginTop: 1 },
-  headerAvatar: { width: 34, height: 34, borderRadius: 17, backgroundColor: C.card2, borderWidth: 1, borderColor: C.amber + '66' },
+  headerAvatar: { width: 34, height: 34, borderRadius: 17, backgroundColor: C.surface, borderWidth: 1, borderColor: C.amber + '66' },
   tabbarWrap: {
     borderBottomWidth: 1, borderBottomColor: C.border, backgroundColor: C.card,
   },
@@ -380,4 +391,4 @@ const st = StyleSheet.create({
     borderRadius: 2, backgroundColor: C.amber,
   },
   back: { paddingHorizontal: 16, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: C.border },
-});
+}));

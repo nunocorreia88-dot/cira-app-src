@@ -1,10 +1,10 @@
 // Componentes reutilizáveis da app CIRA
 import React from 'react';
 import {
-  View, Text, TouchableOpacity, ActivityIndicator, StyleSheet,
+  View, Text, TouchableOpacity, ActivityIndicator,
   TextInput, ScrollView,
 } from 'react-native';
-import { C, S } from './theme';
+import { C, S, makeStyles } from './theme';
 
 export function Card({ children, style }) {
   return <View style={[st.card, style]}>{children}</View>;
@@ -120,7 +120,7 @@ export function ModalSheet({ visible, title, onClose, children, footer }) {
   );
 }
 
-const st = StyleSheet.create({
+const st = makeStyles(() => ({
   card: {
     backgroundColor: C.card,
     borderWidth: 1,
@@ -168,4 +168,4 @@ const st = StyleSheet.create({
     marginBottom: 14, borderBottomWidth: 1, borderBottomColor: C.border, paddingBottom: 10,
   },
   sheetTitle: { color: C.amber, fontSize: 15, fontWeight: '800' },
-});
+}));

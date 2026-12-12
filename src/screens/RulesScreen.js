@@ -2,9 +2,9 @@
 // O texto vive em settings/rules (o mesmo documento que o site edita).
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  View, Text, ScrollView, RefreshControl, StyleSheet, Alert,
+  View, Text, ScrollView, RefreshControl, Alert,
 } from 'react-native';
-import { C } from '../theme';
+import { C, makeStyles } from '../theme';
 import { Card, Loading, Empty, SectionTitle } from '../components';
 import { fetchSettings } from '../data';
 import { stripHtml } from '../utils';
@@ -75,11 +75,11 @@ export default function RulesScreen() {
   );
 }
 
-const st = StyleSheet.create({
+const st = makeStyles(() => ({
   h1: { color: C.text, fontSize: 22, fontWeight: '800' },
   sub: { color: C.text3, fontSize: 12, marginTop: 2 },
   titulo: { color: C.text, fontSize: 16, fontWeight: '800' },
   meta: { color: C.text3, fontSize: 10, marginTop: 3 },
   corpo: { color: C.text2, fontSize: 13, lineHeight: 21 },
   rodape: { color: C.text3, fontSize: 10, textAlign: 'center', marginTop: 20, lineHeight: 15 },
-});
+}));

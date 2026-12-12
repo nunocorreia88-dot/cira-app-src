@@ -3,10 +3,10 @@
 // O Comandante cria/edita todos; o Capitão edita o campo da sua equipa.
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  View, Text, ScrollView, RefreshControl, StyleSheet, TouchableOpacity,
+  View, Text, ScrollView, RefreshControl, TouchableOpacity,
   Alert, Linking, Platform,
 } from 'react-native';
-import { C } from '../theme';
+import { C, makeStyles } from '../theme';
 import { Card, Badge, Btn, Field, Loading, Empty, SectionTitle, Chip, ModalSheet } from '../components';
 import { fetchFields, fetchTeams, createField, updateField, deleteField, writeAuditLog } from '../data';
 import { canEditField, canManageTeams, isAdmin } from '../utils';
@@ -263,10 +263,10 @@ function FieldForm({ campo, teams, profile, busy, setBusy, onClose, onDone }) {
   );
 }
 
-const st = StyleSheet.create({
+const st = makeStyles(() => ({
   h1: { color: C.text, fontSize: 22, fontWeight: '800' },
   sub: { color: C.text3, fontSize: 12, marginTop: 2 },
   title: { color: C.text, fontSize: 15, fontWeight: '700' },
   loc: { color: C.text2, fontSize: 12, marginTop: 4 },
   label: { color: C.text2, fontSize: 11, fontWeight: '700', marginTop: 12, marginBottom: 6 },
-});
+}));

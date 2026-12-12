@@ -3,9 +3,9 @@
 // e divide em duas fações sem separar equipas.
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  View, Text, ScrollView, StyleSheet, Alert, TouchableOpacity,
+  View, Text, ScrollView, Alert, TouchableOpacity,
 } from 'react-native';
-import { C } from '../theme';
+import { C, makeStyles } from '../theme';
 import { Card, Badge, Btn, Loading, Empty, SectionTitle, Chip } from '../components';
 import { balanceIntoFactions } from '../utils';
 import { fetchEvents, fetchUsers, fetchPublicRsvps, watchEvent } from '../data';
@@ -148,7 +148,7 @@ function FactionCard({ title, color, members }) {
   );
 }
 
-const st = StyleSheet.create({
+const st = makeStyles(() => ({
   h1: { color: C.text, fontSize: 22, fontWeight: '800' },
   sub: { color: C.text3, fontSize: 11, marginTop: 3, lineHeight: 16 },
   cardTitle: { color: C.text, fontSize: 14, fontWeight: '700' },
@@ -162,4 +162,4 @@ const st = StyleSheet.create({
   },
   rowName: { color: C.text, fontSize: 12, fontWeight: '600' },
   rowTeam: { color: C.text3, fontSize: 10 },
-});
+}));

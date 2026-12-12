@@ -3,9 +3,9 @@
 // por isso quem responde na app aparece imediatamente no balanceador do site.
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  View, Text, ScrollView, RefreshControl, StyleSheet, TouchableOpacity, Alert, Linking,
+  View, Text, ScrollView, RefreshControl, TouchableOpacity, Alert, Linking,
 } from 'react-native';
-import { C } from '../theme';
+import { C, makeStyles } from '../theme';
 import { Card, Badge, Btn, Loading, Empty, SectionTitle, Chip, ModalSheet, Field } from '../components';
 import { formatDate, timeAgo, isApproved, canPublish, balanceIntoFactions, stripHtml } from '../utils';
 import { fetchEvents, setRsvp, fetchUsers, fetchPublicRsvps, writeAuditLog } from '../data';
@@ -270,7 +270,7 @@ function EventDetail({ ev, onClose, userMap, profile, onRespond, busy }) {
   );
 }
 
-const st = StyleSheet.create({
+const st = makeStyles(() => ({
   h1: { color: C.text, fontSize: 22, fontWeight: '800' },
   sub: { color: C.text3, fontSize: 12, marginTop: 2 },
   title: { color: C.text, fontSize: 15, fontWeight: '700' },
@@ -289,4 +289,4 @@ const st = StyleSheet.create({
   },
   personName: { color: C.text, fontSize: 13, fontWeight: '600' },
   personTeam: { color: C.text3, fontSize: 11 },
-});
+}));
