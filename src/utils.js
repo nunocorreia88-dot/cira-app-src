@@ -77,6 +77,10 @@ export function podeUsarChat(u) {
   return normRole(u.role) !== 'convidado';
 }
 
+/** Equipas que não contam como equipa (independentes, sem equipa, externos).
+ *  Usado no chat: quem está numa destas não tem aba de equipa. */
+export const SEM_EQUIPA = ['', 'independente', 'sem equipa', 'externo', 'clube externo'];
+
 /** Quem pode usar a aba ADMINISTRAÇÃO do chat (`club_chat_admin` = isLieutenant()):
  *  Tenente, Capitão, Comandante e Site Admin. */
 export function isModeradorChat(u) {

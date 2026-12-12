@@ -253,6 +253,7 @@ export async function deleteMarketplace(id) {
 
 const COLECOES_CHAT = {
   geral: 'club_chat',
+  equipa: 'club_chat_team',
   admin: 'club_chat_admin',
 };
 
@@ -260,16 +261,25 @@ function colecaoChat(aba) {
   return COLECOES_CHAT[aba] || COLECOES_CHAT.geral;
 }
 
-export async function fetchClubChat(aba = 'geral') {
-  return fetchAll(colecaoChat(aba));
+/** Lê o chat de uma aba. Em `equipa` traz as mensagens da equipa indicada
+ *  (e, para Comandante / Site Admin, as de todas). */
+export async function fetchClubChat(aba = 'geral', equipa = '') {
+  const lista = await fetchAll(colecaoChat(aba));
+  if (aba !== 'equipa') return lista;
+  const minha = String(equipa || '').trim().toLowerCase();
+  const daEquipa = lista.filter((m) => String(m.team || '').trim().toLowerCase() === minha);
+  return daEquipa.length ? daEquipa : lista;
 }
 
 export async function sendClubChatMessage({ aba = 'geral', uid, authorName, authorTeam, text }) {
-  return addDoc(collection(db, colecaoChat(aba)), {
+  const dados = {
     uid, authorName, authorTeam,
     text: text.slice(0, 300),
     createdAt: new Date().toISOString(),
-  });
+  };
+  // No chat de equipa a mensagem fica marcada com a equipa de quem escreve
+  if (aba === 'equipa') dados.team = String(authorTeam || '').trim();
+  return addDoc(collection(db, colecaoChat(aba)), dados);
 }
 
 export async function deleteClubChatMessage(id, aba = 'geral') {

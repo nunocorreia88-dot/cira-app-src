@@ -1,8 +1,11 @@
-// Chat do clube com duas abas:
+// Chat do clube com três abas:
 //  · Geral        → coleção `club_chat`, todos os membros aprovados
 //                   (com equipa, independentes ou sem equipa).
+//  · Equipa       → coleção `club_chat_team`, cada equipa só vê a sua.
+//                   Comandante e Site Admin veem a de todas.
 //  · Administração → coleção `club_chat_admin`, só Tenente, Capitão,
-//                   Comandante e Site Admin. A regra é do Firestore, não do ecrã.
+//                   Comandante e Site Admin.
+// As regras são do Firestore; o ecrã só mostra o que o servidor deixa ler.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   View, Text, ScrollView, TextInput, TouchableOpacity,
@@ -11,11 +14,14 @@ import {
 import { C, makeStyles } from '../theme';
 import { Loading, Empty } from '../components';
 import { fetchClubChat, sendClubChatMessage, deleteClubChatMessage } from '../data';
-import { timeAgo, canPublish, podeUsarChat, isModeradorChat } from '../utils';
+import { timeAgo, canPublish, podeUsarChat, isModeradorChat, SEM_EQUIPA } from '../utils';
 
 export default function ChatScreen({ profile }) {
   const podeAdmin = isModeradorChat(profile);
-  const [aba, setAba] = useState('geral');
+  const equipa = String(profile?.team || '').trim();
+  // Só tem aba de equipa quem está numa equipa (independentes não)
+  const temEquipa = !!equipa && !SEM_EQUIPA.includes(equipa.toLowerCase());
+  const [aba, setAba] = useState(temEquipa ? 'equipa' : 'geral');
   const [msgs, setMsgs] = useState([]);
   const [texto, setTexto] = useState('');
   const [loading, setLoading] = useState(true);
@@ -25,7 +31,7 @@ export default function ChatScreen({ profile }) {
 
   const load = useCallback(async (qual = aba) => {
     try {
-      const list = await fetchClubChat(qual);
+      const list = await fetchClubChat(qual, equipa);
       list.sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
       setMsgs(list);
     } catch (e) {
@@ -40,7 +46,7 @@ export default function ChatScreen({ profile }) {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [aba]);
+  }, [aba, equipa]);
 
   useEffect(() => { load(aba); }, [aba, load]);
 
@@ -115,19 +121,32 @@ export default function ChatScreen({ profile }) {
       <View style={st.header}>
         <Text style={st.h1}>Chat</Text>
         <Text style={st.sub}>
-          {msgs.length} mensagem(ns) · {aba === 'geral' ? 'todos os membros' : 'só o comando'}
+          {msgs.length} mensagem(ns) · {
+            aba === 'geral' ? 'todos os membros'
+              : aba === 'equipa' ? equipa
+                : 'só o comando'
+          }
         </Text>
       </View>
 
-      {podeAdmin && (
-        <View style={st.abas}>
+      <View style={st.abas}>
+        {temEquipa && (
           <TouchableOpacity
-            onPress={() => trocarAba('geral')}
-            style={[st.aba, aba === 'geral' && st.abaAtiva]}
+            onPress={() => trocarAba('equipa')}
+            style={[st.aba, aba === 'equipa' && st.abaAtiva]}
             activeOpacity={0.8}
           >
-            <Text style={[st.abaTxt, aba === 'geral' && st.abaTxtAtiva]}>Geral</Text>
+            <Text style={[st.abaTxt, aba === 'equipa' && st.abaTxtAtiva]}>Equipa</Text>
           </TouchableOpacity>
+        )}
+        <TouchableOpacity
+          onPress={() => trocarAba('geral')}
+          style={[st.aba, aba === 'geral' && st.abaAtiva]}
+          activeOpacity={0.8}
+        >
+          <Text style={[st.abaTxt, aba === 'geral' && st.abaTxtAtiva]}>Geral</Text>
+        </TouchableOpacity>
+        {podeAdmin && (
           <TouchableOpacity
             onPress={() => trocarAba('admin')}
             style={[st.aba, aba === 'admin' && st.abaAtiva]}
@@ -135,8 +154,8 @@ export default function ChatScreen({ profile }) {
           >
             <Text style={[st.abaTxt, aba === 'admin' && st.abaTxtAtiva]}>Administração</Text>
           </TouchableOpacity>
-        </View>
-      )}
+        )}
+      </View>
 
       <ScrollView
         ref={scrollRef}
@@ -148,9 +167,11 @@ export default function ChatScreen({ profile }) {
         {msgs.length === 0 ? (
           <Empty
             icon="💬"
-            text={aba === 'geral'
-              ? 'Ainda não há mensagens no chat geral. Escreve a primeira.'
-              : 'Ainda não há mensagens da administração. Escreve a primeira.'}
+            text={
+              aba === 'geral' ? 'Ainda não há mensagens no chat geral. Escreve a primeira.'
+                : aba === 'equipa' ? `Ainda não há mensagens da equipa ${equipa}. Escreve a primeira.`
+                  : 'Ainda não há mensagens da administração. Escreve a primeira.'
+            }
           />
         ) : (
           msgs.map((m) => {
@@ -180,7 +201,11 @@ export default function ChatScreen({ profile }) {
           style={st.input}
           value={texto}
           onChangeText={setTexto}
-          placeholder={aba === 'geral' ? 'Escreve no chat geral...' : 'Escreve para a administração...'}
+          placeholder={
+            aba === 'geral' ? 'Escreve no chat geral...'
+              : aba === 'equipa' ? 'Escreve para a tua equipa...'
+                : 'Escreve para a administração...'
+          }
           placeholderTextColor={C.text3}
           maxLength={300}
           multiline
