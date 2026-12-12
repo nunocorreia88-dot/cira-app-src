@@ -448,11 +448,11 @@ const st = makeStyles(() => ({
     paddingHorizontal: 12, paddingVertical: 11, color: C.text, fontSize: 14,
   },
   primary: { backgroundColor: C.amber, borderRadius: 10, paddingVertical: 13, alignItems: 'center', marginTop: 18 },
-  primaryText: { color: '#fff', fontWeight: '800', fontSize: 14 },
+  primaryText: { color: C.onAccent, fontWeight: '800', fontSize: 14 },
   google: {
-    backgroundColor: '#fff', borderRadius: 10, paddingVertical: 12, alignItems: 'center', marginTop: 10,
+    backgroundColor: C.googleBg, borderRadius: 10, paddingVertical: 12, alignItems: 'center', marginTop: 10,
   },
-  googleText: { color: '#111', fontWeight: '700', fontSize: 13 },
+  googleText: { color: C.googleText, fontWeight: '700', fontSize: 13 },
   link: { color: C.amber, fontSize: 11, textAlign: 'center', marginTop: 14 },
   appVersion: { color: C.text3, fontSize: 10, textAlign: 'center', marginTop: 22, opacity: 0.6 },
   hint: { color: C.text3, fontSize: 10, lineHeight: 14, marginTop: 8 },
@@ -468,7 +468,7 @@ const st = makeStyles(() => ({
   header: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
     paddingHorizontal: 16, paddingBottom: 10,
-    borderBottomWidth: 1, borderBottomColor: C.border, backgroundColor: C.bg,
+    borderBottomWidth: 1, borderBottomColor: C.border, backgroundColor: C.overlaySoft,
   },
   headerBrand: { color: C.amber, fontSize: 16, fontWeight: '900', letterSpacing: 3 },
   headerSub: { color: C.text3, fontSize: 10, marginTop: 1 },

@@ -345,7 +345,7 @@ function MarketplaceForm({ visible, profile, busy, setBusy, onClose, onDone }) {
         style={{ flexDirection: 'row', alignItems: 'center', marginTop: 4 }}
       >
         <View style={[st.check, showWhatsapp && st.checkOn]}>
-          {showWhatsapp && <Text style={{ color: '#fff', fontSize: 10, fontWeight: '900' }}>✓</Text>}
+          {showWhatsapp && <Text style={{ color: C.onAccent, fontSize: 10, fontWeight: '900' }}>✓</Text>}
         </View>
         <Text style={{ color: C.text2, fontSize: 11, marginLeft: 8 }}>
           Mostrar botão de contacto WhatsApp

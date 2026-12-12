@@ -129,8 +129,8 @@ export default function ChatScreen({ profile }) {
                     {m.authorName || 'Operador'}{m.authorTeam ? ` · ${m.authorTeam}` : ''}
                   </Text>
                 )}
-                <Text style={[st.msg, meu && { color: '#fff' }]}>{m.text}</Text>
-                <Text style={[st.when, meu && { color: '#ffffff99' }]}>{timeAgo(m.createdAt)}</Text>
+                <Text style={[st.msg, meu && { color: C.onAccent }]}>{m.text}</Text>
+                <Text style={[st.when, meu && { color: C.onAccent, opacity: 0.6 }]}>{timeAgo(m.createdAt)}</Text>
               </TouchableOpacity>
             );
           })
@@ -152,7 +152,7 @@ export default function ChatScreen({ profile }) {
           disabled={busy || !texto.trim()}
           style={[st.send, (busy || !texto.trim()) && { opacity: 0.4 }]}
         >
-          <Text style={{ color: '#fff', fontSize: 16, fontWeight: '800' }}>➤</Text>
+          <Text style={{ color: C.onAccent, fontSize: 16, fontWeight: '800' }}>➤</Text>
         </TouchableOpacity>
       </View>
     </KeyboardAvoidingView>

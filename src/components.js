@@ -18,7 +18,7 @@ export function Badge({ label, color = C.amber, bg = C.amberSoft }) {
   );
 }
 
-export function Btn({ title, onPress, color = C.amber, textColor = '#fff', outline, disabled, small, icon, style }) {
+export function Btn({ title, onPress, color = C.amber, textColor = C.onAccent, outline, disabled, small, icon, style }) {
   return (
     <TouchableOpacity
       onPress={onPress}
@@ -157,7 +157,7 @@ const st = makeStyles(() => ({
   chipText: { color: C.text2, fontSize: 11 },
   sheetOverlay: {
     position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
-    backgroundColor: 'rgba(0,0,0,0.85)', justifyContent: 'center', padding: 16, zIndex: 100,
+    backgroundColor: C.overlay, justifyContent: 'center', padding: 16, zIndex: 100,
   },
   sheet: {
     backgroundColor: C.card, borderRadius: S.radius, borderWidth: 1,

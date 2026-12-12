@@ -181,7 +181,7 @@ function RsvpBtn({ label, active, color, onPress, disabled }) {
       disabled={disabled}
       style={[st.rsvpBtn, active && { backgroundColor: color, borderColor: color }]}
     >
-      <Text style={[st.rsvpText, active && { color: '#fff', fontWeight: '800' }]}>{label}</Text>
+      <Text style={[st.rsvpText, active && { color: C.onAccent, fontWeight: '800' }]}>{label}</Text>
     </TouchableOpacity>
   );
 }

@@ -30,7 +30,7 @@ export const DARK = {
   border2: '#3f3f46',
   text: '#ffffff',
   text2: '#a1a1aa',
-  text3: '#71717a',
+  text3: '#8b8b94',
   amber: '#f59e0b',
   amberDark: '#b45309',
   amberSoft: 'rgba(245,158,11,0.12)',
@@ -42,7 +42,9 @@ export const DARK = {
   blue: '#3b82f6',
   blueSoft: 'rgba(59,130,246,0.15)',
   overlay: 'rgba(0,0,0,0.85)',
-  onAccent: '#ffffff',
+  overlaySoft: 'rgba(0,0,0,0.05)', // realce suave (cabeçalho da app)
+  iconBg: '#18181b',               // botão redondo com ícone
+  onAccent: '#1c1207',             // texto sobre o âmbar (escuro: âmbar é claro)
   googleBg: '#ffffff',
   googleText: '#111111',
   statusBar: 'light',
@@ -58,7 +60,7 @@ export const LIGHT = {
   border2: '#cfcac1',
   text: '#18181b',
   text2: '#52525b',
-  text3: '#8a8a93',
+  text3: '#6f6f78',
   amber: '#b45309',
   amberDark: '#92400e',
   amberSoft: 'rgba(180,83,9,0.12)',
@@ -70,6 +72,8 @@ export const LIGHT = {
   blue: '#1d4ed8',
   blueSoft: 'rgba(29,78,216,0.12)',
   overlay: 'rgba(24,24,27,0.55)',
+  overlaySoft: 'rgba(24,24,27,0.045)',
+  iconBg: '#eceae5',
   onAccent: '#ffffff',
   googleBg: '#ffffff',
   googleText: '#111111',

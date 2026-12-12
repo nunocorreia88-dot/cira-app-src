@@ -172,7 +172,7 @@ const st = makeStyles(() => ({
     position: 'absolute', top: -3, right: -3, backgroundColor: C.red,
     borderRadius: 9, minWidth: 18, height: 18, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4,
   },
-  bellBadgeText: { color: '#fff', fontSize: 9, fontWeight: '800' },
+  bellBadgeText: { color: C.onAccent, fontSize: 9, fontWeight: '800' },
   when: { color: C.text3, fontSize: 10 },
   postTitle: { color: C.text, fontSize: 15, fontWeight: '700', marginTop: 8 },
   postBody: { color: C.text2, fontSize: 12, lineHeight: 18, marginTop: 6 },

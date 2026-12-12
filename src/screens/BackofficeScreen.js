@@ -147,6 +147,7 @@ function PendingAdmin({ profile }) {
                 title={busyId === u.id ? 'A aprovar...' : 'Aprovar'}
                 small
                 color={C.green}
+                textColor="#fff"
                 onPress={() => aprovar(u)}
                 disabled={busyId === u.id}
                 style={{ flex: 1 }}
@@ -798,7 +799,7 @@ function UsersAdmin({ profile }) {
               <View style={{ flexDirection: 'row', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
                 <Btn title="Editar" small outline color={C.amber} onPress={() => openEdit(u)} />
                 {pend && canApproveUser(profile, u) && (
-                  <Btn title="Aprovar" small color={C.green} onPress={() => aprovar(u)} />
+                  <Btn title="Aprovar" small color={C.green} textColor="#fff" onPress={() => aprovar(u)} />
                 )}
                 {isAdmin(profile) && <Btn title="Apagar" small outline color={C.red} onPress={() => apagar(u)} />}
               </View>
