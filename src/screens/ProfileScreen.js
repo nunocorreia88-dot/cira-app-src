@@ -224,7 +224,9 @@ const st = makeStyles(() => ({
   avatar: { width: 96, height: 96, borderRadius: 48, borderWidth: 2, borderColor: C.amber + '88' },
   avatarEmpty: { backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center' },
   avatarText: { color: C.amber, fontSize: 30, fontWeight: '800' },
-  name: { color: C.text, fontSize: 20, fontWeight: '800', marginTop: 10 },
+  // A app inteira usa a fonte própria do Android (sans-serif), que ignora
+  // fontWeight com alguns valores — o nome ficava invisível no tema claro.
+  name: { color: C.text, fontSize: 20, fontFamily: 'sans-serif', fontWeight: 'bold', marginTop: 10 },
   sub: { color: C.text3, fontSize: 12, marginTop: 2 },
   muted: { color: C.text3, fontSize: 11 },
   row: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 10 },
