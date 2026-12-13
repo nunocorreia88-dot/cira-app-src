@@ -76,10 +76,10 @@ export default function RulesScreen() {
 }
 
 const st = makeStyles(() => ({
-  h1: { color: C.text, fontSize: 22, fontWeight: 'bold' },
-  sub: { color: C.text3, fontSize: 12, marginTop: 2 },
-  titulo: { color: C.text, fontSize: 16, fontWeight: 'bold' },
-  meta: { color: C.text3, fontSize: 10, marginTop: 3 },
-  corpo: { color: C.text2, fontSize: 13, lineHeight: 21 },
-  rodape: { color: C.text3, fontSize: 10, textAlign: 'center', marginTop: 20, lineHeight: 15 },
+  h1: { color: C.text, fontSize: 26, fontWeight: '800', marginBottom: 4 },
+  sub: { color: C.text3, fontSize: 14, marginTop: 2, fontWeight: '500' },
+  titulo: { color: C.text, fontSize: 18, fontWeight: '700', lineHeight: 24 },
+  meta: { color: C.text3, fontSize: 12, marginTop: 6, fontWeight: '500' },
+  corpo: { color: C.text2, fontSize: 14, lineHeight: 22, marginTop: 10 },
+  rodape: { color: C.text3, fontSize: 11, textAlign: 'center', marginTop: 24, lineHeight: 16 },
 }));
