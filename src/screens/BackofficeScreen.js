@@ -46,19 +46,31 @@ export default function BackofficeScreen({ profile }) {
 
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={st.tabs} contentContainerStyle={{ paddingHorizontal: 16 }}>
-        {allowed.map((s) => (
-          <TouchableOpacity
-            key={s.key}
-            onPress={() => setSection(s.key)}
-            style={[st.tab, section === s.key && st.tabActive]}
-          >
-            <Text style={[st.tabText, section === s.key && { color: C.amber, fontWeight: 'bold' }]}>
-              {s.icon}  {s.label}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </ScrollView>
+      <View style={st.tabsWrap}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={{ flexGrow: 0 }}
+          contentContainerStyle={st.tabsContent}
+        >
+          {allowed.map((s) => {
+            const ativo = section === s.key;
+            return (
+              <TouchableOpacity
+                key={s.key}
+                onPress={() => setSection(s.key)}
+                activeOpacity={0.8}
+                style={[st.tab, ativo && st.tabActive]}
+              >
+                <Text style={st.tabIcon}>{s.icon}</Text>
+                <Text numberOfLines={1} style={[st.tabText, ativo && { color: C.amber, fontWeight: 'bold' }]}>
+                  {s.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
+      </View>
 
       {section === 'pending' && <PendingAdmin profile={profile} />}
       {section === 'news' && <NewsSection profile={profile} kind="news" />}
@@ -400,11 +412,11 @@ function EventsAdmin({ profile }) {
             <Card key={ev.id} style={{ marginTop: 12 }}>
               <Text style={st.itemTitle}>{ev.title}</Text>
               <Text style={st.itemMeta}>
-                {ev.date} · {n} confirmado(s){ev.yardGame ? ' · 🎯 quintal' : ''}
+                {String(ev.date || '').split('-').reverse().join('/')} · {n} confirmado(s){ev.yardGame ? ' · 🎯 quintal' : ''}
               </Text>
               {!!ev.statusNote && <Text style={{ color: C.amber, fontSize: 11, marginTop: 4 }}>{ev.statusNote}</Text>}
               <View style={{ flexDirection: 'row', gap: 6, marginTop: 8, flexWrap: 'wrap' }}>
-                <Badge label={(ev.status || 'active').toUpperCase()} color={ev.status === 'canceled' ? C.red : ev.status === 'postponed' ? C.amber : C.green}
+                <Badge label={({ active: 'ATIVO', postponed: 'ADIADO', canceled: 'CANCELADO' })[ev.status || 'active'] || String(ev.status).toUpperCase()} color={ev.status === 'canceled' ? C.red : ev.status === 'postponed' ? C.amber : C.green}
                   bg={ev.status === 'canceled' ? C.redSoft : ev.status === 'postponed' ? C.amberSoft : C.greenSoft} />
               </View>
               <View style={{ flexDirection: 'row', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
@@ -854,10 +866,16 @@ function UsersAdmin({ profile }) {
 }
 
 const st = makeStyles(() => ({
-  tabs: { flexGrow: 0, borderBottomWidth: 1, borderBottomColor: C.border, paddingVertical: 10 },
-  tab: { paddingHorizontal: 14, paddingVertical: 10, marginRight: 6, borderRadius: 12, backgroundColor: C.card, borderWidth: 1, borderColor: C.border2 },
+  tabsWrap: { borderBottomWidth: 1, borderBottomColor: C.border },
+  tabsContent: { paddingHorizontal: 16, paddingVertical: 10, alignItems: 'center' },
+  tab: {
+    flexDirection: 'row', alignItems: 'center', flexShrink: 0,
+    minHeight: 46, paddingHorizontal: 14, paddingVertical: 8, marginRight: 8,
+    borderRadius: 12, backgroundColor: C.card, borderWidth: 1, borderColor: C.border2,
+  },
   tabActive: { backgroundColor: C.amberSoft, borderColor: C.amber },
-  tabText: { color: C.text2, fontSize: 12, fontWeight: '600' },
+  tabIcon: { fontSize: 15, lineHeight: 24, marginRight: 8 },
+  tabText: { color: C.text2, fontSize: 13, fontWeight: '600', lineHeight: 24 },
   h1: { color: C.text, fontSize: 24, fontWeight: '800', marginBottom: 4 },
   sub: { color: C.text3, fontSize: 14, marginTop: 2, fontWeight: '500' },
   label: { color: C.text2, fontSize: 13, fontWeight: '600', marginBottom: 8 },

@@ -13,7 +13,13 @@ import { Appearance } from 'react-native';
 const StyleSheet = {
   create: (obj) => {
     const out = {};
-    for (const k in obj) out[k] = obj[k] && typeof obj[k] === 'object' ? Object.assign({}, obj[k]) : obj[k];
+    for (const k in obj) {
+      out[k] = obj[k] && typeof obj[k] === 'object' ? Object.assign({}, obj[k]) : obj[k];
+      // No Android, `elevation` desenha uma sombra que aparece como um retângulo
+      // por trás de fundos semitransparentes (botões/separadores ativos).
+      // Sem sombras o visual fica limpo e igual em todos os temas.
+      if (out[k] && typeof out[k] === 'object') delete out[k].elevation;
+    }
     return out;
   },
   flatten: (s) => (Array.isArray(s) ? Object.assign({}, ...s.filter(Boolean)) : s),
