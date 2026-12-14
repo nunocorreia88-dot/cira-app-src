@@ -9,6 +9,7 @@ import {
 import { C, S, makeStyles, getThemeMode, setThemeMode, subscribeTheme } from '../theme';
 import { Card, Badge, Btn, Field, SectionTitle, ModalSheet } from '../components';
 import { fetchEvents, fetchUsers } from '../data';
+import { quotaState, quotaDate } from '../utils';
 import { auth } from '../firebase';
 import appJson from '../../app.json';
 
@@ -133,6 +134,32 @@ export default function ProfileScreen({ profile, onLogout, onRefresh }) {
         )}
       </Card>
 
+      {profile?.role !== 'Convidado' && profile?.pendingApproval !== true && (
+        <>
+          <SectionTitle>Cota</SectionTitle>
+          <Card>
+            {(() => {
+              const est = quotaState(profile);
+              return (
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <View style={{ flex: 1, paddingRight: 10 }}>
+                    <Text style={st.muted}>
+                      {est === 'em-dia' ? 'Válida até' : est === 'em-falta' ? 'Expirou em' : 'Ainda sem pagamento registado'}
+                    </Text>
+                    {est !== 'sem-registo' && (
+                      <Text style={{ color: C.text, fontSize: 18, fontWeight: '800', marginTop: 3 }}>{quotaDate(profile.quotaValidUntil)}</Text>
+                    )}
+                  </View>
+                  {est === 'em-dia' && <Badge label="EM DIA" color={C.green} bg={C.greenSoft} />}
+                  {est === 'em-falta' && <Badge label="EM FALTA" color={C.red} bg={C.redSoft} />}
+                  {est === 'sem-registo' && <Badge label="SEM REGISTO" color={C.text3} bg={C.overlaySoft} />}
+                </View>
+              );
+            })()}
+          </Card>
+        </>
+      )}
+
       <SectionTitle>Tema</SectionTitle>
       <Card>
         <Text style={st.muted}>Escolhe o aspeto da app. Em “Automático” segue o tema do telemóvel.</Text>
@@ -221,22 +248,24 @@ function traduz(err) {
 }
 
 const st = makeStyles(() => ({
-  avatar: { width: 96, height: 96, borderRadius: 48, borderWidth: 2, borderColor: C.amber + '88' },
-  avatarEmpty: { backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center' },
-  avatarText: { color: C.amber, fontSize: 30, fontWeight: 'bold' },
-  name: { color: C.text, fontSize: 20, fontWeight: 'bold', marginTop: 10 },
-  sub: { color: C.text3, fontSize: 12, marginTop: 2 },
-  muted: { color: C.text3, fontSize: 11 },
-  row: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 10 },
-  rowLabel: { color: C.text3, fontSize: 12 },
-  rowValue: { color: C.text, fontSize: 12, fontWeight: '600', flex: 1, textAlign: 'right', marginLeft: 12 },
-  temaRow: { flexDirection: 'row', gap: 8, marginTop: 12 },
+  avatar: { width: 100, height: 100, borderRadius: 50, borderWidth: 2, borderColor: C.amber + '88', backgroundColor: C.surface },
+  avatarEmpty: { alignItems: 'center', justifyContent: 'center' },
+  avatarText: { color: C.amber, fontSize: 32, fontWeight: '800' },
+  name: { color: C.text, fontSize: 22, fontWeight: '800', marginTop: 12, lineHeight: 28 },
+  sub: { color: C.text3, fontSize: 13, marginTop: 4, fontWeight: '500' },
+  muted: { color: C.text3, fontSize: 12 },
+  row: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: C.border },
+  rowLabel: { color: C.text3, fontSize: 13, fontWeight: '500' },
+  rowValue: { color: C.text, fontSize: 13, fontWeight: '600', flex: 1, textAlign: 'right', marginLeft: 12 },
+  temaRow: { flexDirection: 'row', gap: 10, marginTop: 14, flexWrap: 'wrap' },
   temaBtn: {
-    flex: 1, alignItems: 'center', paddingVertical: 12, borderRadius: S.radiusSm,
-    borderWidth: 1, borderColor: C.border, backgroundColor: C.bg,
+    flex: 1, minWidth: 80, alignItems: 'center', paddingVertical: 14, borderRadius: 12,
+    borderWidth: 1.5, borderColor: C.border2, backgroundColor: C.card,
+    elevation: 1, shadowColor: C.overlay, shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.2, shadowRadius: 2,
   },
   temaBtnAtivo: { borderColor: C.amber, backgroundColor: C.amberSoft },
-  temaLabel: { color: C.text2, fontSize: 11, marginTop: 5 },
-  barBg: { height: 7, backgroundColor: C.surface, borderRadius: 4, overflow: 'hidden' },
-  barFill: { height: 7, backgroundColor: C.amber, borderRadius: 4 },
+  temaLabel: { color: C.text2, fontSize: 12, marginTop: 6, fontWeight: '500' },
+  barBg: { height: 8, backgroundColor: C.surface, borderRadius: 4, overflow: 'hidden', marginTop: 8 },
+  barFill: { height: 8, backgroundColor: C.amber, borderRadius: 4 },
 }));

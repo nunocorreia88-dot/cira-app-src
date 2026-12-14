@@ -271,22 +271,24 @@ function EventDetail({ ev, onClose, userMap, profile, onRespond, busy }) {
 }
 
 const st = makeStyles(() => ({
-  h1: { color: C.text, fontSize: 22, fontWeight: 'bold' },
-  sub: { color: C.text3, fontSize: 12, marginTop: 2 },
-  title: { color: C.text, fontSize: 15, fontWeight: '700' },
-  date: { color: C.amber, fontSize: 12, marginTop: 3, fontWeight: '600' },
-  desc: { color: C.text2, fontSize: 12, lineHeight: 18, marginTop: 8 },
-  count: { color: C.text3, fontSize: 11 },
-  muted: { color: C.text3, fontSize: 12 },
+  h1: { color: C.text, fontSize: 26, fontWeight: '800', marginBottom: 4 },
+  sub: { color: C.text3, fontSize: 14, marginTop: 2, fontWeight: '500' },
+  title: { color: C.text, fontSize: 16, fontWeight: '700', lineHeight: 22 },
+  date: { color: C.amber, fontSize: 13, marginTop: 4, fontWeight: '600' },
+  desc: { color: C.text2, fontSize: 13, lineHeight: 20, marginTop: 8 },
+  count: { color: C.text3, fontSize: 12 },
+  muted: { color: C.text3, fontSize: 13, textAlign: 'center', paddingVertical: 20 },
   rsvpBtn: {
-    flex: 1, paddingVertical: 9, borderRadius: 8, borderWidth: 1,
-    borderColor: C.border2, backgroundColor: C.bg, alignItems: 'center',
+    flex: 1, paddingVertical: 10, borderRadius: 10, borderWidth: 1.5,
+    borderColor: C.border2, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center',
+    elevation: 1, shadowColor: C.overlay, shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.2, shadowRadius: 2,
   },
-  rsvpText: { color: C.text2, fontSize: 12, fontWeight: '600' },
+  rsvpText: { color: C.text2, fontSize: 13, fontWeight: '600' },
   personRow: {
-    flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 7,
-    borderBottomWidth: 1, borderBottomColor: C.border,
+    flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 10,
+    borderBottomWidth: 1, borderBottomColor: C.border, paddingHorizontal: 4,
   },
-  personName: { color: C.text, fontSize: 13, fontWeight: '600' },
-  personTeam: { color: C.text3, fontSize: 11 },
+  personName: { color: C.text, fontSize: 14, fontWeight: '600' },
+  personTeam: { color: C.text3, fontSize: 12 },
 }));

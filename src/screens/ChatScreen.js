@@ -9,8 +9,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   View, Text, ScrollView, TextInput, TouchableOpacity,
-  Alert, KeyboardAvoidingView, Platform, RefreshControl,
+  Alert, KeyboardAvoidingView, Platform, RefreshControl, Keyboard,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C, makeStyles } from '../theme';
 import { Loading, Empty } from '../components';
 import { fetchClubChat, sendClubChatMessage, deleteClubChatMessage } from '../data';
@@ -28,6 +29,21 @@ export default function ChatScreen({ profile }) {
   const [refreshing, setRefreshing] = useState(false);
   const [busy, setBusy] = useState(false);
   const scrollRef = useRef(null);
+
+  // Espaço para os botões de navegação do Android (voltar / início / recentes).
+  // Com botões visíveis o sistema reserva ~48 px em baixo: levantamos a barra do
+  // input por essa altura. Com navegação por gestos (só uma linha fina) ou sem
+  // barra, fica como estava. Com o teclado aberto não é preciso nada (o teclado
+  // já cobre os botões).
+  const insets = useSafeAreaInsets();
+  const [tecladoAberto, setTecladoAberto] = useState(false);
+  useEffect(() => {
+    const a = Keyboard.addListener('keyboardDidShow', () => setTecladoAberto(true));
+    const b = Keyboard.addListener('keyboardDidHide', () => setTecladoAberto(false));
+    return () => { a.remove(); b.remove(); };
+  }, []);
+  const botoesVisiveis = insets.bottom >= 36;
+  const espacoBotoes = botoesVisiveis && !tecladoAberto ? insets.bottom : 0;
 
   const load = useCallback(async (qual = aba) => {
     try {
@@ -196,7 +212,7 @@ export default function ChatScreen({ profile }) {
         )}
       </ScrollView>
 
-      <View style={st.inputBar}>
+      <View style={[st.inputBar, { paddingBottom: 12 + espacoBotoes }]}>
         <TextInput
           style={st.input}
           value={texto}
@@ -223,35 +239,39 @@ export default function ChatScreen({ profile }) {
 }
 
 const st = makeStyles(() => ({
-  header: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 8 },
-  h1: { color: C.text, fontSize: 22, fontWeight: 'bold' },
-  sub: { color: C.text3, fontSize: 12, marginTop: 2 },
-  abas: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingBottom: 10 },
+  header: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 10 },
+  h1: { color: C.text, fontSize: 26, fontWeight: '800', lineHeight: 30 },
+  sub: { color: C.text3, fontSize: 13, marginTop: 4, fontWeight: '500' },
+  abas: { flexDirection: 'row', gap: 10, paddingHorizontal: 16, paddingBottom: 12, flexWrap: 'wrap' },
   aba: {
-    flex: 1, alignItems: 'center', paddingVertical: 9, borderRadius: 9,
-    borderWidth: 1, borderColor: C.border, backgroundColor: C.card,
+    flex: 1, minWidth: 70, alignItems: 'center', paddingVertical: 12, borderRadius: 12,
+    borderWidth: 1.5, borderColor: C.border2, backgroundColor: C.card,
+    elevation: 1, shadowColor: C.overlay, shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.2, shadowRadius: 2,
   },
   abaAtiva: { borderColor: C.amber, backgroundColor: C.amberSoft },
-  abaTxt: { color: C.text2, fontSize: 12, fontWeight: '700' },
+  abaTxt: { color: C.text2, fontSize: 12, fontWeight: '600' },
   abaTxtAtiva: { color: C.amber, fontWeight: 'bold' },
-  bubble: { borderRadius: 12, padding: 10, marginBottom: 8, maxWidth: '85%' },
-  mine: { alignSelf: 'flex-end', backgroundColor: C.amber },
-  other: { alignSelf: 'flex-start', backgroundColor: C.card, borderWidth: 1, borderColor: C.border },
-  autor: { color: C.amber, fontSize: 10, fontWeight: 'bold', marginBottom: 3 },
-  msg: { color: C.text, fontSize: 13, lineHeight: 19 },
-  when: { color: C.text3, fontSize: 9, marginTop: 4, textAlign: 'right' },
+  bubble: { borderRadius: 16, padding: 12, marginBottom: 10, maxWidth: '80%', elevation: 1, shadowColor: C.overlay, shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.1, shadowRadius: 2 },
+  mine: { alignSelf: 'flex-end', backgroundColor: C.amber, marginLeft: 'auto' },
+  other: { alignSelf: 'flex-start', backgroundColor: C.card, borderWidth: 1, borderColor: C.border2 },
+  autor: { color: C.amber, fontSize: 11, fontWeight: '600', marginBottom: 4 },
+  msg: { color: C.text, fontSize: 14, lineHeight: 20 },
+  when: { color: C.text3, fontSize: 10, marginTop: 6, textAlign: 'right', fontWeight: '500' },
   inputBar: {
-    flexDirection: 'row', alignItems: 'flex-end', gap: 8,
-    paddingHorizontal: 12, paddingVertical: 10,
+    flexDirection: 'row', alignItems: 'flex-end', gap: 10,
+    paddingHorizontal: 14, paddingVertical: 12,
     borderTopWidth: 1, borderTopColor: C.border, backgroundColor: C.card,
   },
   input: {
     flex: 1, backgroundColor: C.bg, borderWidth: 1, borderColor: C.border,
-    borderRadius: 20, paddingHorizontal: 14, paddingVertical: 9,
-    color: C.text, fontSize: 13, maxHeight: 100,
+    borderRadius: 24, paddingHorizontal: 16, paddingVertical: 12,
+    color: C.text, fontSize: 14, maxHeight: 100,
   },
   send: {
-    width: 40, height: 40, borderRadius: 20, backgroundColor: C.amber,
+    width: 44, height: 44, borderRadius: 22, backgroundColor: C.amber,
     alignItems: 'center', justifyContent: 'center',
+    elevation: 2, shadowColor: C.amber, shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.4, shadowRadius: 4,
   },
 }));

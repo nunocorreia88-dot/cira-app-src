@@ -149,17 +149,19 @@ function FactionCard({ title, color, members }) {
 }
 
 const st = makeStyles(() => ({
-  h1: { color: C.text, fontSize: 22, fontWeight: 'bold' },
-  sub: { color: C.text3, fontSize: 11, marginTop: 3, lineHeight: 16 },
-  cardTitle: { color: C.text, fontSize: 14, fontWeight: '700' },
-  muted: { color: C.text3, fontSize: 11, marginTop: 4 },
+  h1: { color: C.text, fontSize: 26, fontWeight: '800', marginBottom: 4 },
+  sub: { color: C.text3, fontSize: 14, marginTop: 2, lineHeight: 20 },
+  cardTitle: { color: C.text, fontSize: 16, fontWeight: '700' },
+  muted: { color: C.text3, fontSize: 13, marginTop: 6 },
   faction: {
-    flex: 1, backgroundColor: C.card, borderWidth: 1, borderRadius: 12, padding: 10, minHeight: 80,
+    flex: 1, backgroundColor: C.card, borderWidth: 1, borderRadius: 14, padding: 14, minHeight: 100,
+    elevation: 1, shadowColor: C.overlay, shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.15, shadowRadius: 3,
   },
   row: {
-    flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 8,
-    borderBottomWidth: 1, borderBottomColor: C.border,
+    flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 12,
+    borderBottomWidth: 1, borderBottomColor: C.border, paddingHorizontal: 4,
   },
-  rowName: { color: C.text, fontSize: 12, fontWeight: '600' },
-  rowTeam: { color: C.text3, fontSize: 10 },
+  rowName: { color: C.text, fontSize: 14, fontWeight: '600' },
+  rowTeam: { color: C.text3, fontSize: 12 },
 }));

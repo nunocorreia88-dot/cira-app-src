@@ -67,6 +67,39 @@ export function isAdmin(u) {
   return r === 'site admin' || r === 'admin' || r === 'siteadmin';
 }
 
+
+/** Comandante e Site Admin (igual a isCommander() das regras do Firestore). */
+export function isCommander(u) {
+  if (!u) return false;
+  return isAdmin(u) || normRole(u.role) === 'comandante';
+}
+
+/* ---------------- COTAS ---------------- */
+
+/** quotaValidUntil pode vir em segundos (número) ou como data ISO (texto). */
+export function quotaMs(v) {
+  if (!v) return 0;
+  const ts = typeof v === 'number' ? v * 1000 : new Date(v).getTime();
+  return ts && !isNaN(ts) ? ts : 0;
+}
+
+/** 'em-dia' | 'em-falta' | 'sem-registo' */
+export function quotaState(u) {
+  const ms = quotaMs(u && u.quotaValidUntil);
+  if (!ms) return 'sem-registo';
+  return ms > Date.now() ? 'em-dia' : 'em-falta';
+}
+
+export function quotaDate(v) {
+  const ms = quotaMs(v);
+  return ms ? new Date(ms).toLocaleDateString('pt-PT') : '—';
+}
+
+export function euros(n) {
+  const v = Number(n);
+  return (Number.isFinite(v) ? v : 0).toFixed(2).replace('.', ',') + ' €';
+}
+
 /** Quem pode usar o CHAT GERAL. É a regra do Firestore (`club_chat` = isApproved()):
  *  conta aprovada e cargo atribuído — com equipa, independente ou sem equipa.
  *  Convidados e contas pendentes ficam de fora. */

@@ -14,9 +14,10 @@ import {
   createNotification, writeAuditLog, fetchPublicRsvps,
 } from '../data';
 import {
-  canPublish, canManageTeams, canManageUsers, isAdmin, todayISO, pickImageBase64,
+  canPublish, canManageTeams, canManageUsers, isAdmin, isCommander, todayISO, pickImageBase64,
   stripHtml, truncate, canApproveUser, canAssignRank, canAssignRole,
 } from '../utils';
+import QuotasScreen from './QuotasScreen';
 
 const SECTIONS = [
   { key: 'pending', label: 'Aprovações', icon: '✅' },
@@ -26,6 +27,7 @@ const SECTIONS = [
   { key: 'gallery', label: 'Galeria', icon: '📷' },
   { key: 'teams', label: 'Equipas', icon: '🛡️' },
   { key: 'users', label: 'Utilizadores', icon: '👥' },
+  { key: 'quotas', label: 'Cotas', icon: '🪙' },
 ];
 
 export default function BackofficeScreen({ profile }) {
@@ -38,6 +40,7 @@ export default function BackofficeScreen({ profile }) {
   const allowed = SECTIONS.filter((s) => {
     if (s.key === 'pending' || s.key === 'users') return canManageUsers(profile);
     if (s.key === 'teams') return canManageTeams(profile);
+    if (s.key === 'quotas') return isCommander(profile); // só Comandante e Site Admin
     return canPublish(profile);
   });
 
@@ -64,6 +67,7 @@ export default function BackofficeScreen({ profile }) {
       {section === 'gallery' && <GalleryAdmin profile={profile} />}
       {section === 'teams' && <TeamsAdmin profile={profile} />}
       {section === 'users' && <UsersAdmin profile={profile} />}
+      {section === 'quotas' && <QuotasScreen profile={profile} />}
     </View>
   );
 }
@@ -850,21 +854,21 @@ function UsersAdmin({ profile }) {
 }
 
 const st = makeStyles(() => ({
-  tabs: { flexGrow: 0, borderBottomWidth: 1, borderBottomColor: C.border, paddingVertical: 8 },
-  tab: { paddingHorizontal: 12, paddingVertical: 8, marginRight: 4, borderRadius: 8 },
-  tabActive: { backgroundColor: C.amberSoft },
-  tabText: { color: C.text2, fontSize: 12 },
-  h1: { color: C.text, fontSize: 20, fontWeight: 'bold' },
-  sub: { color: C.text3, fontSize: 12, marginTop: 2 },
-  label: { color: C.text2, fontSize: 11, fontWeight: '700', marginBottom: 6 },
-  itemTitle: { color: C.text, fontSize: 14, fontWeight: '700' },
-  itemMeta: { color: C.text3, fontSize: 11, marginTop: 2 },
-  itemBody: { color: C.text2, fontSize: 12, marginTop: 6, lineHeight: 17 },
-  muted: { color: C.text3, fontSize: 10 },
-  logo: { width: 42, height: 42, borderRadius: 8, backgroundColor: C.bg },
-  avatar: { width: 38, height: 38, borderRadius: 19, backgroundColor: C.surface },
+  tabs: { flexGrow: 0, borderBottomWidth: 1, borderBottomColor: C.border, paddingVertical: 10 },
+  tab: { paddingHorizontal: 14, paddingVertical: 10, marginRight: 6, borderRadius: 12, backgroundColor: C.card, borderWidth: 1, borderColor: C.border2 },
+  tabActive: { backgroundColor: C.amberSoft, borderColor: C.amber },
+  tabText: { color: C.text2, fontSize: 12, fontWeight: '600' },
+  h1: { color: C.text, fontSize: 24, fontWeight: '800', marginBottom: 4 },
+  sub: { color: C.text3, fontSize: 14, marginTop: 2, fontWeight: '500' },
+  label: { color: C.text2, fontSize: 13, fontWeight: '600', marginBottom: 8 },
+  itemTitle: { color: C.text, fontSize: 15, fontWeight: '700', lineHeight: 22 },
+  itemMeta: { color: C.text3, fontSize: 12, marginTop: 4 },
+  itemBody: { color: C.text2, fontSize: 13, lineHeight: 20, marginTop: 8 },
+  muted: { color: C.text3, fontSize: 11 },
+  logo: { width: 48, height: 48, borderRadius: 12, backgroundColor: C.surface },
+  avatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: C.surface },
   search: {
-    backgroundColor: C.bg, borderWidth: 1, borderColor: C.border, borderRadius: 10,
-    paddingHorizontal: 12, paddingVertical: 10, color: C.text, fontSize: 13, marginTop: 12,
+    backgroundColor: C.card, borderWidth: 1, borderColor: C.border, borderRadius: 12,
+    paddingHorizontal: 14, paddingVertical: 12, color: C.text, fontSize: 14, marginTop: 14,
   },
 }));

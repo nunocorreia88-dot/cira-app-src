@@ -23,18 +23,18 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 /* ---------------- PALETAS ---------------- */
 
 export const DARK = {
-  bg: '#09090b',
-  card: '#18181b',
-  card2: '#27272a',
-  border: '#27272a',
-  border2: '#3f3f46',
-  text: '#ffffff',
-  text2: '#a1a1aa',
-  text3: '#8b8b94',
-  amber: '#f59e0b',
-  amberDark: '#b45309',
-  amberSoft: 'rgba(245,158,11,0.12)',
-  surface: '#27272a', // área de imagem/vídeo (fotos, miniaturas)
+  bg: '#0a0a0f',
+  card: '#16161d',
+  card2: '#24242f',
+  border: '#2e2e3a',
+  border2: '#4a4a5a',
+  text: '#f0f0f5',
+  text2: '#c0c0d0',
+  text3: '#9a9ab3',
+  amber: '#fbbf24',
+  amberDark: '#d97706',
+  amberSoft: 'rgba(251,191,36,0.12)',
+  surface: '#1e1e25',
   green: '#10b981',
   onGreen: '#ffffff',
   greenSoft: 'rgba(16,185,129,0.15)',
@@ -43,9 +43,9 @@ export const DARK = {
   blue: '#3b82f6',
   blueSoft: 'rgba(59,130,246,0.15)',
   overlay: 'rgba(0,0,0,0.85)',
-  overlaySoft: 'rgba(0,0,0,0.05)', // realce suave (cabeçalho da app)
-  iconBg: '#18181b',               // botão redondo com ícone
-  onAccent: '#1c1207',             // texto sobre o âmbar (escuro: âmbar é claro)
+  overlaySoft: 'rgba(0,0,0,0.05)',
+  iconBg: '#1e1e25',
+  onAccent: '#1c1207',
   googleBg: '#ffffff',
   googleText: '#111111',
   statusBar: 'light',
@@ -54,18 +54,18 @@ export const DARK = {
 // Claro: fundo quase branco, cartões brancos, texto zinc-900, âmbar mais escuro
 // (o âmbar do tema escuro não se lê sobre branco).
 export const LIGHT = {
-  bg: '#f6f5f3',
+  bg: '#f1efec',
   card: '#ffffff',
-  card2: '#e8e6e1',
-  border: '#e3e0da',
-  border2: '#cfcac1',
-  text: '#18181b',
-  text2: '#52525b',
-  text3: '#6f6f78',
+  card2: '#f0eee8',
+  border: '#d9d5cc',
+  border2: '#bdb7a9',
+  text: '#0b0b0d',
+  text2: '#3a3a42',
+  text3: '#5c5c66',
   amber: '#b45309',
   amberDark: '#92400e',
-  amberSoft: 'rgba(180,83,9,0.12)',
-  surface: '#dcd9d3', // área de imagem/vídeo (cinza claro, não preto)
+  amberSoft: 'rgba(180,83,9,0.10)',
+  surface: '#e8e5e0',
   green: '#047857',
   onGreen: '#ffffff',
   greenSoft: 'rgba(4,120,87,0.12)',
@@ -75,7 +75,7 @@ export const LIGHT = {
   blueSoft: 'rgba(29,78,216,0.12)',
   overlay: 'rgba(24,24,27,0.55)',
   overlaySoft: 'rgba(24,24,27,0.045)',
-  iconBg: '#eceae5',
+  iconBg: '#f5f3f0',
   onAccent: '#ffffff',
   googleBg: '#ffffff',
   googleText: '#111111',
@@ -135,9 +135,34 @@ export const C = new Proxy({}, {
 
 /* ---------------- Estilos ---------------- */
 
-/** Cria o StyleSheet já com as cores certas para o tema ativo. */
+/**
+ * Cria os estilos de um ecrã com as cores do tema ativo.
+ *
+ * IMPORTANTE: os ecrãs chamam isto uma única vez, ao carregar o módulo (quando
+ * o tema ainda é o escuro). Por isso o resultado NÃO pode ficar fixo: devolve-se
+ * um objeto "preguiçoso" que volta a correr a fábrica sempre que o tema ativo
+ * muda. Assim `st.card`, `st.h1`, etc. dão sempre as cores do tema atual
+ * (antes, no modo claro, os cartões ficavam escuros e os títulos brancos).
+ */
 export function makeStyles(factory) {
-  return StyleSheet.create(factory());
+  let cache = null;
+  let cacheTheme = null;
+  const build = () => {
+    if (cache === null || cacheTheme !== active) {
+      cache = StyleSheet.create(factory());
+      cacheTheme = active;
+    }
+    return cache;
+  };
+  return new Proxy({}, {
+    get(_t, key) { return build()[key]; },
+    has(_t, key) { return key in build(); },
+    ownKeys() { return Object.keys(build()); },
+    getOwnPropertyDescriptor(_t, key) {
+      const b = build();
+      return key in b ? { enumerable: true, configurable: true, value: b[key] } : undefined;
+    },
+  });
 }
 
 const listeners = new Set();

@@ -292,6 +292,62 @@ export async function fetchSettings() {
   return fetchAll('settings');
 }
 
+
+/* ---------------- COTAS ---------------- */
+// Mesmas coleções/campos do site: `quotas` (um documento por pagamento) e,
+// no utilizador, quotaStatus / quotaValidUntil / lastQuotaId.
+// As regras do Firestore só deixam o Comandante e o Site Admin ler/escrever `quotas`.
+
+export async function fetchQuotas() {
+  const list = await fetchAll('quotas');
+  return list.sort((a, b) => (Number(b.paidAt) || 0) - (Number(a.paidAt) || 0));
+}
+
+/** Regista um pagamento e atualiza o estado da cota do membro.
+ *  Devolve { id, userUpdated } — se as regras recusarem a atualização do
+ *  membro, o pagamento fica gravado na mesma. */
+export async function createQuotaPayment(p, actor = {}) {
+  const now = new Date().toISOString();
+  const ref = await addDoc(collection(db, 'quotas'), {
+    userId: p.userId,
+    userName: p.userName || '',
+    userEmail: p.userEmail || '',
+    amount: Number(p.amount),
+    durationYears: Number(p.durationYears),
+    paidAt: p.paidAt,           // segundos (como no site)
+    validUntil: p.validUntil,   // segundos
+    method: p.method,
+    notes: p.notes || '',
+    registeredBy: actor.uid || '',
+    registeredByName: actor.name || 'Admin',
+    createdAt: now,
+    updatedAt: now,
+  });
+  let userUpdated = true;
+  try {
+    await updateUser(p.userId, { quotaStatus: 'ativa', quotaValidUntil: p.validUntil, lastQuotaId: ref.id });
+  } catch (_) {
+    userUpdated = false;
+  }
+  return { id: ref.id, userUpdated };
+}
+
+/** Apaga um pagamento e recalcula a cota do membro com os que restam. */
+export async function deleteQuotaPayment(quotaId, userId) {
+  await deleteDoc(doc(db, 'quotas', quotaId));
+  if (!userId) return;
+  const restantes = (await fetchQuotas()).filter((q) => q.userId === userId);
+  restantes.sort((a, b) => (Number(b.validUntil) || 0) - (Number(a.validUntil) || 0));
+  const ultimo = restantes[0] || null;
+  try {
+    await updateUser(userId, {
+      quotaStatus: ultimo ? 'ativa' : 'sem_cota',
+      quotaValidUntil: ultimo ? ultimo.validUntil : null,
+      lastQuotaId: ultimo ? ultimo.id : null,
+    });
+  } catch (_) {}
+}
+
 /* ---------------- NOTIFICAÇÕES ---------------- */
 
 export async function fetchNotifications(max = 40) {
