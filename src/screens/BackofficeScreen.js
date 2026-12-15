@@ -63,7 +63,7 @@ export default function BackofficeScreen({ profile }) {
                 style={[st.tab, ativo && st.tabActive]}
               >
                 <Text style={st.tabIcon}>{s.icon}</Text>
-                <Text numberOfLines={1} style={[st.tabText, ativo && { color: C.amber, fontWeight: 'bold' }]}>
+                <Text numberOfLines={1} ellipsizeMode="clip" style={[st.tabText, ativo && { color: C.amber, fontWeight: 'bold' }]}>
                   {s.label}
                 </Text>
               </TouchableOpacity>
@@ -875,7 +875,8 @@ const st = makeStyles(() => ({
   },
   tabActive: { backgroundColor: C.amberSoft, borderColor: C.amber },
   tabIcon: { fontSize: 15, lineHeight: 24, marginRight: 8 },
-  tabText: { color: C.text2, fontSize: 13, fontWeight: '600', lineHeight: 24 },
+  // paddingRight: folga para tipos de letra do telemóvel mais largos do que o medido
+  tabText: { color: C.text2, fontSize: 13, fontWeight: '600', lineHeight: 24, paddingRight: 8 },
   h1: { color: C.text, fontSize: 24, fontWeight: '800', marginBottom: 4 },
   sub: { color: C.text3, fontSize: 14, marginTop: 2, fontWeight: '500' },
   label: { color: C.text2, fontSize: 13, fontWeight: '600', marginBottom: 8 },
