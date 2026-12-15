@@ -10,3 +10,5 @@ old-build-*/
 *.keystore
 google-services.json
 preview/
+*.zip
+*.bak-*/

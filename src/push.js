@@ -13,6 +13,7 @@ import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
 import Constants from 'expo-constants';
 import { savePushToken, removePushToken } from './data';
+import { isApproved } from './utils';
 
 // Como mostrar notificações quando a app está aberta
 Notifications.setNotificationHandler({
@@ -43,8 +44,14 @@ async function garantirCanalAndroid() {
  * Pede permissão, obtém o Expo push token e grava em Firestore.
  * Devolve o token ou null se falhar / for recusado.
  */
-export async function registarPushToken(uid) {
+export async function registarPushToken(uid, perfil = null) {
   if (!uid) return null;
+  // As regras (v12.43) só deixam gravar o token de uma conta aprovada
+  // (`isApproved()`); sem o perfil, decide-se depois de obter o token.
+  if (perfil && !isApproved(perfil)) {
+    console.warn('Push: conta pendente/Convidado — token não registado.');
+    return null;
+  }
   if (!Device.isDevice) {
     console.warn('Push: só funciona em dispositivo físico (não no emulador).');
     return null;
@@ -77,7 +84,15 @@ export async function registarPushToken(uid) {
       return null;
     }
 
+    if (!perfil) {
+      // Sem perfil à mão: não gravar às cegas (a regra recusaria uma conta
+      // pendente). Quem chama volta a tentar quando tiver o perfil.
+      console.warn('Push: perfil ainda não carregado — token não registado.');
+      return token;
+    }
+
     await savePushToken(uid, token, {
+      projectId,
       platform: Platform.OS,
       deviceName: Device.deviceName || '',
       modelName: Device.modelName || '',

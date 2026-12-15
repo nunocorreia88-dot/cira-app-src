@@ -7,7 +7,7 @@ import {
 } from 'react-native';
 import { C, makeStyles } from '../theme';
 import { Card, Badge, Btn, Loading, Empty, SectionTitle, Chip, ModalSheet, Field } from '../components';
-import { formatDate, isApproved, canPublish, stripHtml } from '../utils';
+import { formatDate, isApproved, canPublish, stripHtml, linkSeguro } from '../utils';
 import { fetchEvents, setRsvp, fetchUsers, fetchPublicRsvps, writeAuditLog } from '../data';
 
 // Os rótulos são lidos no desenho (função), nunca congelados no arranque do
@@ -219,9 +219,10 @@ function EventDetail({ ev, onClose, userMap, profile, onRespond, busy }) {
       {!!ev.statusNote && <Text style={{ color: C.amber, fontSize: 12, marginTop: 6 }}>{ev.statusNote}</Text>}
       {!!ev.description && <Text style={[st.desc, { marginTop: 10 }]}>{stripHtml(ev.description)}</Text>}
 
-      {!!ev.mapsUrl && (
+      {!!linkSeguro(ev.mapsUrl) && (
         <Btn title="Abrir no Maps" icon="📍" outline color={C.blue} small
-          onPress={() => Linking.openURL(ev.mapsUrl)} style={{ marginTop: 12, alignSelf: 'flex-start' }} />
+          onPress={() => Linking.openURL(linkSeguro(ev.mapsUrl)).catch(() => Alert.alert('Erro', 'Não foi possível abrir o mapa.'))}
+          style={{ marginTop: 12, alignSelf: 'flex-start' }} />
       )}
 
       {ev.status !== 'canceled' && (

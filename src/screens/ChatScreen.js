@@ -47,9 +47,12 @@ export default function ChatScreen({ profile }) {
   const botoesVisiveis = insets.bottom >= 36;
   const espacoBotoes = botoesVisiveis && !tecladoAberto ? insets.bottom : 0;
 
+  // Comandante e Site Admin leem as mensagens de todas as equipas (regras).
+  const verTodas = isAdminOrCommander(profile);
+
   const load = useCallback(async (qual = aba) => {
     try {
-      const list = await fetchClubChat(qual, equipa, isAdminOrCommander(profile));
+      const list = await fetchClubChat(qual, equipa, verTodas);
       list.sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
       setMsgs(list);
     } catch (e) {
@@ -210,6 +213,12 @@ export default function ChatScreen({ profile }) {
                     {m.authorName || 'Operador'}{m.authorTeam ? ` · ${m.authorTeam}` : ''}
                   </Text>
                 )}
+                {/* Auditoria M1: o Comandante vê as mensagens de todas as
+                    equipas na mesma lista — sem a etiqueta não sabia de quem
+                    era a conversa. */}
+                {aba === 'equipa' && verTodas && !!(m.team || m.authorTeam) && (
+                  <Text style={st.equipaTag}>Equipa {(m.team || m.authorTeam)}</Text>
+                )}
                 <Text style={[st.msg, meu && { color: C.onAccent }]}>{m.text}</Text>
                 <Text style={[st.when, meu && { color: C.onAccent, opacity: 0.6 }]}>{timeAgo(m.createdAt)}</Text>
               </TouchableOpacity>
@@ -264,6 +273,7 @@ const st = makeStyles(() => ({
   mine: { alignSelf: 'flex-end', backgroundColor: C.amber, marginLeft: 'auto' },
   other: { alignSelf: 'flex-start', backgroundColor: C.card, borderWidth: 1, borderColor: C.border2 },
   autor: { color: C.amber, fontSize: 11, fontWeight: '600', marginBottom: 4 },
+  equipaTag: { color: C.blue, fontSize: 10, fontWeight: '700', marginBottom: 4 },
   msg: { color: C.text, fontSize: 14, lineHeight: 20 },
   when: { color: C.text3, fontSize: 10, marginTop: 6, textAlign: 'right', fontWeight: '500' },
   inputBar: {

@@ -138,7 +138,7 @@ function AppInner() {
   useEffect(() => {
     if (!user?.uid || !profile) return;
     if (!isApproved(profile)) return;
-    registarPushToken(user.uid).catch(() => {});
+    registarPushToken(user.uid, profile).catch(() => {});
   }, [user?.uid, profile?.role, profile?.pendingApproval]);
 
   // Push: escuta notificações recebidas / tocadas

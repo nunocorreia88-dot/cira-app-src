@@ -2,11 +2,28 @@
 // Reaproveita as mesmas coleções do site, por isso app e site veem o mesmo.
 import {
   collection, getDocs, getDoc, doc, addDoc, setDoc, updateDoc,
-  deleteDoc, onSnapshot, query, orderBy, limit,
+  deleteDoc, deleteField as apagarCampo, onSnapshot, query, orderBy, limit,
 } from 'firebase/firestore';
 import { db } from './firebase';
 
 /* ---------------- UTIL ---------------- */
+
+/** Erros do Firestore que valem a pena mostrar ao utilizador em vez de sumirem
+ *  num `catch {}` (auditoria, informativo 4). `permission-denied` é o que
+ *  acontece quando a app pede algo que as regras recusam. */
+function avisarFalha(onde, e) {
+  const codigo = e?.code || '';
+  if (codigo === 'permission-denied') {
+    console.warn(`${onde}: recusado pelas regras do Firestore (permission-denied).`, e?.message || '');
+    return 'sem-permissao';
+  }
+  if (codigo === 'unavailable' || codigo === 'deadline-exceeded') {
+    console.warn(`${onde}: sem ligação ao Firestore (${codigo}).`);
+    return 'sem-ligacao';
+  }
+  console.warn(`${onde}:`, e?.message || e);
+  return 'erro';
+}
 
 /** Lê uma coleção inteira como array de { id, ...data }. */
 export async function fetchAll(name) {
@@ -29,8 +46,15 @@ export async function fetchUsers() {
   return fetchAll('users');
 }
 
+// As regras `users.update` (comando) só aceitam os campos em
+// `allowedManagedUserFields`; `teamName` saiu da lista na v12.43 porque a fonte
+// de verdade é `team` (auditoria M3). Um documento antigo com `teamName`
+// diferente de `team` fazia o site mostrar o membro noutra equipa, por isso o
+// campo é apagado quando se grava a equipa.
 export async function updateUser(uid, patch) {
-  await updateDoc(doc(db, 'users', uid), { ...patch, updatedAt: new Date().toISOString() });
+  const dados = { ...patch, updatedAt: new Date().toISOString() };
+  if (Object.prototype.hasOwnProperty.call(patch, 'team')) dados.teamName = apagarCampo();
+  await updateDoc(doc(db, 'users', uid), dados);
 }
 
 export async function approveUser(uid) {
@@ -240,20 +264,43 @@ export async function updateField(id, patch) {
   await updateDoc(doc(db, 'fields', id), { ...patch, updatedAt: new Date().toISOString() });
 }
 
+/** Grava a equipa pelo NOME do documento em `teams` (é o que as regras leem em
+ *  `fields.team`) e limpa o `teamId` antigo, que já não é usado. Auditoria M2. */
+export async function setFieldTeam(id, teamName) {
+  const nome = String(teamName || '').trim();
+  const patch = { team: nome, updatedAt: new Date().toISOString() };
+  if (nome) {
+    const equipas = await fetchAll('teams');
+    const eq = equipas.find((t) => String(t.name || '').trim() === nome);
+    if (eq) patch.teamId = eq.id;
+  }
+  if (!patch.teamId) patch.teamId = apagarCampo();
+  await updateDoc(doc(db, 'fields', id), patch);
+}
+
 export async function deleteField(id) {
   await deleteDoc(doc(db, 'fields', id));
 }
 
 /* ---------------- MARKETPLACE ---------------- */
 
+/** A coleção é de leitura pública (anúncios sem login), por isso o documento
+ *  não leva o email do vendedor: levava `sellerEmail` e qualquer pessoa que
+ *  lesse a coleção ficava com os emails de todos (auditoria B2). O dono passa a
+ *  ser identificado por `sellerUid`; o email que ainda exista é apagado antes
+ *  de a lista chegar aos ecrãs.
+ *  Anúncios anteriores à v1.0.19 têm só `sellerEmail` — o script
+ *  `mig-marketplace-sellerUid.cjs` passa-os para `sellerUid` e apaga o email. */
 export async function fetchMarketplace() {
-  return fetchAll('marketplace');
+  const lista = await fetchAll('marketplace');
+  return lista.map((i) => (i.sellerEmail ? { ...i, sellerEmail: '' } : i));
 }
 
-/** Cria um anúncio. As regras exigem `sellerEmail` igual ao email de quem está
+/** Cria um anúncio. As regras exigem `sellerUid` igual ao uid de quem está
  *  autenticado — é por ele que o dono edita e apaga o anúncio. */
-export async function createMarketplace({ title, category, condition, price, description, photoUrl, whatsapp, showWhatsapp, sellerEmail }) {
-  if (!sellerEmail) throw new Error('A tua conta não tem email: não é possível publicar no marketplace.');
+export async function createMarketplace({ title, category, condition, price, description, photoUrl, whatsapp, showWhatsapp, sellerUid, sellerName }) {
+  const uid = sellerUid;
+  if (!uid) throw new Error('Sessão inválida: volta a entrar para publicar no marketplace.');
   return addDoc(collection(db, 'marketplace'), {
     title,
     category: category || '',
@@ -263,7 +310,8 @@ export async function createMarketplace({ title, category, condition, price, des
     photoUrl: photoUrl || '',
     whatsapp: whatsapp || '',
     showWhatsapp: !!showWhatsapp,
-    sellerEmail,
+    sellerUid: uid,
+    sellerName: sellerName || '',
     status: 'active',
     createdAt: new Date().toISOString(),
   });
@@ -373,7 +421,8 @@ export async function createQuotaPayment(p, actor = {}) {
   let userUpdated = true;
   try {
     await updateUser(p.userId, { quotaStatus: 'ativa', quotaValidUntil: p.validUntil, lastQuotaId: ref.id });
-  } catch (_) {
+  } catch (e) {
+    avisarFalha('Cota do membro não atualizada', e);
     userUpdated = false;
   }
   return { id: ref.id, userUpdated };
@@ -392,7 +441,11 @@ export async function deleteQuotaPayment(quotaId, userId) {
       quotaValidUntil: ultimo ? ultimo.validUntil : null,
       lastQuotaId: ultimo ? ultimo.id : null,
     });
-  } catch (_) {}
+    return { userUpdated: true };
+  } catch (e) {
+    avisarFalha('Cota do membro não recalculada', e);
+    return { userUpdated: false };
+  }
 }
 
 /* ---------------- NOTIFICAÇÕES ---------------- */
@@ -403,24 +456,44 @@ export async function fetchNotifications(max = 40) {
   return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
 }
 
-export async function createNotification({ type, title, text, link }) {
+// As regras (`notifications.create`) exigem title/text/createdAt/pushSent e
+// createdBy igual ao nome do documento de quem está autenticado. Sem isto, o
+// push não tinha rasto e o script send-push.mjs não distinguia as notificações
+// criadas pela app das escritas diretas. Ver auditoria A1.
+export async function createNotification({ type, title, text, link, createdBy, targetUid, targetRole }) {
+  const dados = {
+    type: type || 'geral',
+    title: title || '',
+    text: text || '',
+    link: link || '',
+    createdBy: createdBy || '',
+    pushSent: false,
+    createdAt: new Date().toISOString(),
+  };
+  if (targetUid) dados.targetUid = targetUid;
+  if (targetRole) dados.targetRole = targetRole;
   try {
-    await addDoc(collection(db, 'notifications'), {
-      type: type || 'geral', title: title || '', text: text || '', link: link || '',
-      createdAt: new Date().toISOString(),
-    });
+    await addDoc(collection(db, 'notifications'), dados);
+    return true;
   } catch (e) {
-    console.warn('Notificação não criada:', e.message);
+    // Antes era `console.warn` e ficava por aí: quem chamava não sabia que a
+    // notificação (e o push) não saiu. Auditoria, informativo 4.
+    avisarFalha('Notificação não criada', e);
+    return false;
   }
 }
 
 /* ---------------- PUSH TOKENS ---------------- */
 
-/** Grava o Expo push token do dispositivo em pushTokens/{uid}. */
+/** Grava o Expo push token do dispositivo em pushTokens/{uid}.
+ *  As regras (v12.43) exigem `uid` == dono, o formato `ExponentPushToken[...]`
+ *  e `projectId` == projeto EAS desta app (auditoria A2). */
 export async function savePushToken(uid, token, extra = {}) {
   if (!uid || !token) return;
   await setDoc(doc(db, 'pushTokens', uid), {
+    uid,
     token,
+    projectId: extra.projectId || '',
     platform: extra.platform || 'android',
     deviceName: extra.deviceName || '',
     modelName: extra.modelName || '',
@@ -433,7 +506,9 @@ export async function removePushToken(uid) {
   if (!uid) return;
   try {
     await deleteDoc(doc(db, 'pushTokens', uid));
-  } catch (_) {}
+  } catch (e) {
+    avisarFalha('Push token não removido', e);
+  }
 }
 
 /* ---------------- INSCRIÇÕES EXTERNAS ---------------- */
@@ -458,8 +533,12 @@ export async function writeAuditLog(action, details = {}, actor = {}) {
       byRole: actor.role || '',
       at: new Date().toISOString(),
     });
+    return true;
   } catch (e) {
-    console.warn('Audit:', e.message);
+    // As regras v12.44 têm lista fechada de ações: uma ação nova que não esteja
+    // lá aparece aqui como `permission-denied`, em vez de desaparecer.
+    avisarFalha(`Audit "${action}"`, e);
+    return false;
   }
 }
 

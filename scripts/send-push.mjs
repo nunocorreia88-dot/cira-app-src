@@ -59,16 +59,68 @@ async function fetchPendingNotifications(db) {
   return pending;
 }
 
+const EXPO_PROJECT_ID = process.env.EXPO_PROJECT_ID || '9f44f7fe-2084-4681-b326-3e6085723504';
+const TOKEN_RE = /^ExponentPushToken\[[^\]]+\]$/;
+
+/**
+ * Lê os tokens e só fica com os de membros aprovados (auditoria A2):
+ * um token só é válido se for mesmo um ExponentPushToken, se for do projeto
+ * EAS desta app e se o dono existir em `users`, estiver aprovado e não for
+ * Convidado. O que não passa disto é apagado de pushTokens/.
+ */
 async function fetchTokens(db) {
   const snap = await db.collection('pushTokens').get();
-  const tokens = [];
+  const docs = [];
   snap.forEach((doc) => {
-    const t = doc.data()?.token;
-    if (t && String(t).startsWith('ExponentPushToken')) {
-      tokens.push({ uid: doc.id, token: t });
-    }
+    const d = doc.data() || {};
+    docs.push({ uid: doc.id, token: String(d.token || ''), projectId: d.projectId || '', ref: doc.ref });
   });
+
+  const uids = [...new Set(docs.map((d) => d.uid))];
+  const membros = new Map();
+  await Promise.all(uids.map(async (uid) => {
+    try {
+      const u = await db.collection('users').doc(uid).get();
+      membros.set(uid, u.exists ? (u.data() || {}) : null);
+    } catch {
+      membros.set(uid, null);
+    }
+  }));
+
+  const tokens = [];
+  const apagar = [];
+  for (const d of docs) {
+    const u = membros.get(d.uid);
+    const pendente = !!u && (u.pendingApproval === true || u.role === 'Convidado');
+    const motivo = !TOKEN_RE.test(d.token) ? 'token inválido'
+      : (d.projectId && d.projectId !== EXPO_PROJECT_ID) ? 'token de outro projeto Expo'
+        : !u ? 'utilizador inexistente'
+          : pendente ? 'conta pendente/Convidado'
+            : '';
+    if (motivo) apagar.push({ uid: d.uid, motivo, ref: d.ref });
+    else tokens.push({ uid: d.uid, token: d.token, name: u.name || '', team: u.team || '', role: u.role || '' });
+  }
+
+  for (const a of apagar) {
+    console.warn(`- token de ${a.uid} ignorado (${a.motivo})`);
+    try {
+      await a.ref.delete();
+    } catch (e) {
+      console.warn(`  não consegui apagar o token de ${a.uid}:`, e.message);
+    }
+  }
   return tokens;
+}
+
+/** A notificação é para todos ou só para alguns? (targetUid / targetRole) */
+function destinatarios(notif, tokens) {
+  const uid = notif.targetUid;
+  const cargos = notif.targetRole;
+  if (!uid && !cargos) return tokens;
+  return tokens.filter((t) => {
+    if (uid) return t.uid === uid;
+    return Array.isArray(cargos) ? cargos.includes(t.role) : t.role === cargos;
+  });
 }
 
 function buildMessages(notif, tokens) {
@@ -121,6 +173,18 @@ async function markSent(db, notifId, stats) {
   });
 }
 
+/** Apaga tokens que a Expo diz já não existirem (DeviceNotRegistered). */
+async function limparTokensMortos(db, mortos) {
+  for (const uid of mortos) {
+    try {
+      await db.collection('pushTokens').doc(uid).ref.delete();
+      console.log(`- token morto apagado (${uid})`);
+    } catch (e) {
+      console.warn(`  não consegui apagar o token morto de ${uid}:`, e.message);
+    }
+  }
+}
+
 async function main() {
   const db = initFirebase();
   const pending = await fetchPendingNotifications(db);
@@ -137,19 +201,30 @@ async function main() {
 
   console.log(`${pending.length} notificação(ões), ${tokens.length} dispositivo(s).`);
 
+  const mortos = new Set();
   for (const notif of pending) {
-    const messages = buildMessages(notif, tokens);
+    const alvos = destinatarios(notif, tokens);
+    if (!alvos.length) {
+      // Notificação dirigida a alguém que não tem dispositivo registado:
+      // fica marcada para não ser tentada a cada 5 minutos.
+      await markSent(db, notif.id, { ok: 0, err: 0 });
+      console.log(`- "${notif.title || notif.id}": sem destinatários com token`);
+      continue;
+    }
+    const messages = buildMessages(notif, alvos);
     try {
       const results = await sendExpo(messages);
       let ok = 0;
       let err = 0;
-      for (const r of results) {
-        if (r.status === 'ok') ok++;
-        else {
-          err++;
-          console.warn('Falha token:', r.message || r.details || r);
+      results.forEach((r, i) => {
+        if (r.status === 'ok') {
+          ok++;
+          return;
         }
-      }
+        err++;
+        console.warn('Falha token:', r.message || r.details || r);
+        if (r?.details?.error === 'DeviceNotRegistered' && alvos[i]) mortos.add(alvos[i].uid);
+      });
       await markSent(db, notif.id, { ok, err });
       console.log(`✓ "${notif.title || notif.id}" → ${ok} ok, ${err} erros`);
     } catch (e) {
@@ -157,6 +232,7 @@ async function main() {
       // Não marca como enviada → tenta na próxima corrida
     }
   }
+  if (mortos.size) await limparTokensMortos(db, mortos);
 }
 
 main().catch((e) => {

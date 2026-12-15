@@ -4,6 +4,12 @@
 #
 # Secret necessário (Settings → Secrets and variables → Actions):
 #   FIREBASE_SERVICE_ACCOUNT  → JSON completo da conta de serviço Firebase
+#
+# Segurança (auditoria, informativo 2): usar uma conta de serviço DEDICADA ao
+# push, com a única permissão "Cloud Datastore User" (ler/escrever Firestore) —
+# não a conta de admin do projeto. E proteger o branch `main` (Settings →
+# Branches): só entra por pull request, para ninguém poder alterar este
+# workflow e levar o secret consigo.
 
 name: Enviar push (Expo)
 
@@ -27,8 +33,11 @@ jobs:
         with:
           node-version: '22'
 
+      # Versao fixa (auditoria, informativo 5): antes era `firebase-admin@13`,
+      # que resolvia uma versao nova em cada corrida. Ao subir esta versao,
+      # olhar para o changelog e testar uma corrida manual (workflow_dispatch).
       - name: Instalar firebase-admin
-        run: npm install --no-save firebase-admin@13
+        run: npm install --no-save --no-audit --no-fund firebase-admin@13.5.0
 
       - name: Enviar pushes pendentes
         env:

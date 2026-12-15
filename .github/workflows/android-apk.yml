@@ -29,8 +29,15 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-36" "build-tools;36.0.0"
 
-      - name: Instalar dependências
-        run: npm install --legacy-peer-deps --no-audit --no-fund
+      # `npm ci` instala exatamente o package-lock.json (auditoria, informativo
+      # 5): antes, `npm install` com `--legacy-peer-deps` resolvia versões novas
+      # a cada build. Se o lock ficar desalinhado com o package.json, este passo
+      # falha — é de propósito, para o desalinhamento não passar despercebido.
+      - name: Instalar dependências (versões do lock)
+        run: npm ci --legacy-peer-deps --no-audit --no-fund
+
+      - name: Verificar dependências (informativo, não falha o build)
+        run: npm audit --omit=dev || true
 
       - name: Restaurar keystore de assinatura
         env:

@@ -221,10 +221,13 @@ function NewsSection({ profile, kind }) {
             title: title.trim(), content: body.trim(),
             author: profile?.name, authorUid: profile?.uid,
           });
-          await createNotification({
+          // Se a notificação for recusada, o comunicado fica publicado na
+          // mesma — mas o utilizador tem de saber que o aviso não saiu.
+          const avisou = await createNotification({
             type: 'news', title: 'Novo comunicado: ' + title.trim(),
             text: truncate(body, 140), link: 'tab:news', createdBy: profile?.name,
           });
+          if (!avisou) Alert.alert('Atenção', 'O comunicado foi publicado, mas a notificação (e o push) não saiu.');
         }
         await writeAuditLog(editing ? 'update_news' : 'create_news', { title }, profile);
       } else {
@@ -234,10 +237,11 @@ function NewsSection({ profile, kind }) {
             title: title.trim(), date, description: body.trim(),
             author: profile?.name, authorUid: profile?.uid,
           });
-          await createNotification({
+          const avisou = await createNotification({
             type: 'aar', title: 'Nova crónica: ' + title.trim(),
             text: truncate(body, 140), link: 'tab:news', createdBy: profile?.name,
           });
+          if (!avisou) Alert.alert('Atenção', 'A crónica foi publicada, mas a notificação (e o push) não saiu.');
         }
         await writeAuditLog(editing ? 'update_aar' : 'add_aar', { title }, profile);
       }
@@ -354,11 +358,12 @@ function EventsAdmin({ profile }) {
       } else {
         await createEvent(payload);
         await writeAuditLog('create_event', { title, date, yardGame: yard, status }, profile);
-        await createNotification({
+        const avisou = await createNotification({
           type: 'evento', title: 'Novo evento: ' + title.trim(),
           text: `${date}${yard ? ' · Jogo de quintal' : ''}`, link: 'tab:eventos',
           createdBy: profile?.name,
         });
+        if (!avisou) Alert.alert('Atenção', 'O evento foi criado, mas a notificação (e o push) não saiu.');
       }
       setShowForm(false);
       load();
@@ -789,7 +794,10 @@ function UsersAdmin({ profile }) {
   const saveEdit = async () => {
     setBusy(true);
     try {
-      await updateUser(editing.id, { role, rank, team, teamName: team });
+      // Auditoria M3: nunca gravar `teamName` — as regras comparam `team` e o
+      // site lê `team`; dois nomes diferentes no mesmo documento confundiam as
+      // permissões por equipa. O `teamName` antigo é limpo em `updateUser`.
+      await updateUser(editing.id, { role, rank, team });
       await writeAuditLog('update_user', { name: editing.name, role, rank, team }, profile);
       setEditing(null);
       load();

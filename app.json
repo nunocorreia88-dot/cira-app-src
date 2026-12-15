@@ -3,18 +3,17 @@
     "name": "CIRA Airsoft",
     "slug": "cira-airsoft",
     "scheme": "cira-airsoft",
-    "version": "1.0.17",
+    "version": "1.0.19",
     "icon": "./icon-square.png",
     "android": {
       "package": "com.cira.airsoft",
-      "versionCode": 18,
+      "versionCode": 20,
       "adaptiveIcon": {
         "foregroundImage": "./icon-square.png",
         "backgroundColor": "#0f120e"
       },
       "permissions": [
         "android.permission.POST_NOTIFICATIONS",
-        "android.permission.RECEIVE_BOOT_COMPLETED",
         "android.permission.VIBRATE"
       ]
     },
@@ -23,7 +22,7 @@
         "expo-build-properties",
         {
           "android": {
-            "usesCleartextTraffic": true
+            "usesCleartextTraffic": false
           }
         }
       ],

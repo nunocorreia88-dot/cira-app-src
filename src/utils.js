@@ -54,6 +54,19 @@ export function truncate(s, n) {
   return t.length > n ? t.slice(0, n).trim() + '…' : t;
 }
 
+/** Devolve o link se for um URL https:// público, senão ''.
+ *  Auditoria B6: `Linking.openURL` com o que está no documento deixava um
+ *  editor de eventos pôr `intent://`, `file://` ou um esquema próprio e
+ *  provocar um intent implícito no Android ao tocar em "Abrir no Maps". */
+export function linkSeguro(url) {
+  const u = String(url || '').trim();
+  if (!/^https:\/\//i.test(u)) return '';
+  // Sem espaços, aspas nem quebras de linha (o Android corta o intent à
+  // primeira destas, e um "intent:" disfarçado depois do https não passa).
+  if (/[\s"'<>]/.test(u)) return '';
+  return u;
+}
+
 /* ---------------- PERMISSÕES ---------------- */
 
 export function normRole(role) {

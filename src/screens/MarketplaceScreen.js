@@ -46,15 +46,23 @@ export default function MarketplaceScreen({ profile }) {
 
   useEffect(() => { load(); }, [load]);
 
+  // O dono é o `sellerUid` (auditoria B2: o email saiu do documento). Anúncios
+  // antigos ainda só têm `sellerEmail`, por isso compara-se também o email da
+  // própria conta — que já vem no perfil e não precisa de sair do Firestore.
   const myEmail = (profile?.email || '').toLowerCase();
+  const eMeuAnuncio = (it) => {
+    if (!it) return false;
+    if (it.sellerUid) return it.sellerUid === profile?.uid;
+    return !!myEmail && String(it.sellerEmail || '').toLowerCase() === myEmail;
+  };
 
   const shown = useMemo(() => items.filter((it) => {
     const isSold = it.status === 'sold' || it.sold === true;
-    const mine = String(it.sellerEmail || '').toLowerCase() === myEmail;
+    const mine = eMeuAnuncio(it);
     if (filter === 'mine') return mine;
     if (filter === 'archived') return isSold;
     return !isSold;
-  }), [items, filter, myEmail]);
+  }), [items, filter, myEmail, profile?.uid]);
 
   const marcarVendido = async (item) => {
     const isSold = item.status === 'sold' || item.sold === true;
@@ -195,7 +203,7 @@ export default function MarketplaceScreen({ profile }) {
               />
             )}
 
-            {(String(detail.sellerEmail || '').toLowerCase() === myEmail || isAdmin(profile)) && (
+            {(eMeuAnuncio(detail) || isAdmin(profile)) && (
               <>
                 <SectionTitle>Gerir</SectionTitle>
                 <Btn
@@ -271,9 +279,10 @@ function MarketplaceForm({ visible, profile, busy, setBusy, onClose, onDone }) {
         photoUrl: photo.uri,
         whatsapp: normalizaTelefone(whatsapp),
         showWhatsapp: showWhatsapp && !!normalizaTelefone(whatsapp),
-        // Regras: o anúncio tem de levar o email de quem o publica (é por ele
-        // que o dono o pode editar ou apagar).
-        sellerEmail: String(profile?.email || '').toLowerCase(),
+        // Regras: o anúncio leva o uid de quem o publica (é por ele que o dono
+        // o pode editar ou apagar); o email já não vai para o documento.
+        sellerUid: profile?.uid,
+        sellerName: profile?.name || 'Membro',
       });
       await writeAuditLog('marketplace_publish', { title: title.trim() }, profile);
       reset();

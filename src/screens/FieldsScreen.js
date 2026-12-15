@@ -8,7 +8,7 @@ import {
 } from 'react-native';
 import { C, makeStyles } from '../theme';
 import { Card, Badge, Btn, Field, Loading, Empty, SectionTitle, Chip, ModalSheet } from '../components';
-import { fetchFields, fetchTeams, createField, updateField, deleteField, writeAuditLog } from '../data';
+import { fetchFields, fetchTeams, createField, updateField, setFieldTeam, deleteField, writeAuditLog } from '../data';
 import { canEditField, isAdmin, isAdminOrCommander, normRole } from '../utils';
 
 /**
@@ -215,10 +215,12 @@ function FieldForm({ campo, teams, profile, busy, setBusy, onClose, onDone }) {
         await createField(payload);
         await writeAuditLog('field_create', { name: payload.name }, profile);
       } else {
-        await updateField(campo.id, payload);
-        // Mudou de equipa: tira da lista da antiga e põe na nova
-        if (campo.team && campo.team !== payload.team) await unlinkFieldFromTeam(campo.team, campo.id);
-        await linkFieldToTeam(payload.team, campo.id);
+        // Auditoria M2: o `teamId` é só informativo — quem manda nas regras é
+        // `team` (nome). Grava-se primeiro esse (com o id resolvido pelo nome),
+        // para uma recusa não deixar o campo meio alterado.
+        const { teamId: _ignorado, ...resto } = payload;
+        await setFieldTeam(campo.id, resto.team);
+        await updateField(campo.id, resto);
         await writeAuditLog('field_update', { name: payload.name }, profile);
       }
       onDone();
@@ -283,7 +285,7 @@ function FieldForm({ campo, teams, profile, busy, setBusy, onClose, onDone }) {
         Com latitude e longitude, o botão "Navegar" abre o Google Maps em modo de navegação.
       </Text>
 
-      {!eNovo && isAdmin(profile) && (
+      {!eNovo && (isAdmin(profile) || normRole(profile?.role) === 'comandante') && (
         <Btn title="Eliminar campo" icon="🗑️" outline color={C.red} onPress={apagar} style={{ marginTop: 6 }} />
       )}
     </ModalSheet>

@@ -139,8 +139,11 @@ export default function QuotasScreen({ profile }) {
       {
         text: 'Eliminar', style: 'destructive', onPress: async () => {
           try {
-            await deleteQuotaPayment(q.id, q.userId);
+            const res = await deleteQuotaPayment(q.id, q.userId);
             await writeAuditLog('quota_delete', { userId: q.userId, amount: q.amount }, profile);
+            if (res && res.userUpdated === false) {
+              Alert.alert('Atenção', 'O pagamento foi apagado, mas o estado da cota no perfil do membro não foi recalculado.');
+            }
             load();
           } catch (e) { Alert.alert('Erro', e.message); }
         },
