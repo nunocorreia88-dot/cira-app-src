@@ -2,11 +2,16 @@
 // Reaproveita as mesmas coleções do site, por isso app e site veem o mesmo.
 import {
   collection, getDocs, getDoc, doc, addDoc, setDoc, updateDoc,
-  deleteDoc, onSnapshot, query, orderBy, limit,
+  deleteDoc, onSnapshot, query, orderBy, limit, where,
 } from 'firebase/firestore';
-import { db } from './firebase';
+import { db, auth } from './firebase';
 
 /* ---------------- UTIL ---------------- */
+
+/** uid de quem está com sessão (as regras novas usam authorUid / byUid). */
+function meuUid() {
+  try { return (auth && auth.currentUser && auth.currentUser.uid) || ''; } catch (_) { return ''; }
+}
 
 /** Lê uma coleção inteira como array de { id, ...data }. */
 export async function fetchAll(name) {
@@ -25,8 +30,29 @@ export async function getUser(uid) {
   return snap.exists() ? { uid, ...snap.data() } : null;
 }
 
+/** Lista de utilizadores. Com as regras atuais só o Comandante e o Site Admin
+ *  leem todos; Tenente e Capitão só leem a própria equipa; os restantes só o
+ *  seu documento. Em vez de falhar, devolve o que a conta pode ler. */
 export async function fetchUsers() {
-  return fetchAll('users');
+  try {
+    return await fetchAll('users');
+  } catch (e) {
+    if (e?.code !== 'permission-denied') throw e;
+  }
+  const uid = meuUid();
+  if (!uid) return [];
+  let eu = null;
+  try { eu = await getUser(uid); } catch (_) {}
+  if (!eu) return [];
+  const lista = [{ id: uid, ...eu }];
+  const equipa = String(eu.team || '').trim();
+  if (equipa && equipa.toLowerCase() !== 'nenhuma') {
+    try {
+      const snap = await getDocs(query(collection(db, 'users'), where('team', '==', equipa)));
+      snap.docs.forEach((d) => { if (d.id !== uid) lista.push({ id: d.id, ...d.data() }); });
+    } catch (_) { /* sem permissão: fica só o próprio */ }
+  }
+  return lista;
 }
 
 export async function updateUser(uid, patch) {
@@ -84,7 +110,7 @@ export async function fetchFeed() {
 
 export async function createNews({ title, content, author }) {
   return addDoc(collection(db, 'news'), {
-    title, content, author: author || 'Comando', createdAt: new Date().toISOString(),
+    title, content, author: author || 'Comando', authorUid: meuUid(), createdAt: new Date().toISOString(),
   });
 }
 
@@ -94,7 +120,7 @@ export async function updateNews(id, { title, content }) {
 
 export async function createAar({ title, date, description, author }) {
   return addDoc(collection(db, 'aar'), {
-    title, date, description, author: author || 'Comando', createdAt: new Date().toISOString(),
+    title, date, description, author: author || 'Comando', authorUid: meuUid(), createdAt: new Date().toISOString(),
   });
 }
 
@@ -117,7 +143,7 @@ export async function createEvent({ title, date, description, mapsUrl, yardGame,
   return addDoc(collection(db, 'events'), {
     title, date, description, mapsUrl: mapsUrl || '', yardGame: !!yardGame,
     status: status || 'active', statusNote: statusNote || '',
-    rsvps: {}, createdAt: new Date().toISOString(),
+    rsvps: {}, authorUid: meuUid(), createdAt: new Date().toISOString(),
   });
 }
 
@@ -156,14 +182,14 @@ export async function fetchGallery() {
 export async function addGalleryPhoto({ album, url, desc }) {
   return addDoc(collection(db, 'gallery'), {
     type: 'photo', album: album || 'Geral', url, desc: desc || '', isCover: false,
-    createdAt: new Date().toISOString(),
+    authorUid: meuUid(), createdAt: new Date().toISOString(),
   });
 }
 
 export async function addGalleryVideo({ album, youtubeUrl, desc }) {
   return addDoc(collection(db, 'gallery'), {
     type: 'youtube', album: album || 'Geral', url: youtubeUrl, desc: desc || '',
-    createdAt: new Date().toISOString(),
+    authorUid: meuUid(), createdAt: new Date().toISOString(),
   });
 }
 
@@ -199,11 +225,47 @@ export async function fetchFields() {
 
 /* ---------------- CAMPOS (extra) ---------------- */
 
-export async function createField({ name, location, teamId, mapsUrl }) {
-  return addDoc(collection(db, 'fields'), {
-    name, location: location || '', teamId: teamId || '',
-    mapsUrl: mapsUrl || '', createdAt: new Date().toISOString(),
+/** Cria um campo. O site liga campo e equipa assim: o campo guarda o NOME da
+ *  equipa em `team` e a equipa guarda o id do campo na lista `fieldIds`. */
+export async function createField({ name, location, team, teamId, mapsUrl, lat, lng }) {
+  const nomeEquipa = team || 'Nenhuma';
+  const ref = await addDoc(collection(db, 'fields'), {
+    name, location: location || '', team: nomeEquipa, teamId: teamId || '',
+    mapsUrl: mapsUrl || '', lat: lat ?? null, lng: lng ?? null,
+    createdAt: new Date().toISOString(),
   });
+  await linkFieldToTeam(nomeEquipa, ref.id);
+  return ref;
+}
+
+/** Acrescenta o campo à lista fieldIds da equipa (sem repetir). */
+export async function linkFieldToTeam(teamName, fieldId) {
+  if (!teamName || teamName === 'Nenhuma' || !fieldId) return;
+  try {
+    const teams = await fetchTeams();
+    const t = teams.find((x) => String(x.name || '').trim() === String(teamName).trim());
+    if (!t) return;
+    const ids = Array.isArray(t.fieldIds) ? t.fieldIds.filter(Boolean) : [];
+    if (t.fieldId && !ids.includes(t.fieldId)) ids.push(t.fieldId);
+    if (ids.includes(fieldId)) return;
+    ids.push(fieldId);
+    await updateDoc(doc(db, 'teams', t.id), { fieldIds: ids });
+  } catch (e) {
+    console.warn('Não consegui ligar o campo à equipa:', e.message);
+  }
+}
+
+/** Tira o campo da lista fieldIds da equipa (ao mudar de equipa). */
+export async function unlinkFieldFromTeam(teamName, fieldId) {
+  if (!teamName || teamName === 'Nenhuma' || !fieldId) return;
+  try {
+    const teams = await fetchTeams();
+    const t = teams.find((x) => String(x.name || '').trim() === String(teamName).trim());
+    if (!t || !Array.isArray(t.fieldIds)) return;
+    await updateDoc(doc(db, 'teams', t.id), { fieldIds: t.fieldIds.filter((i) => i !== fieldId) });
+  } catch (e) {
+    console.warn('Não consegui desligar o campo da equipa:', e.message);
+  }
 }
 
 export async function updateField(id, patch) {
@@ -350,10 +412,33 @@ export async function deleteQuotaPayment(quotaId, userId) {
 
 /* ---------------- NOTIFICAÇÕES ---------------- */
 
+/** Notificações para a conta atual. As regras só deixam ler as que são
+ *  globais, pessoais (targetUid) ou do cargo (targetRole). Se a leitura da
+ *  coleção inteira for recusada, juntam-se as pessoais e as do cargo; se nada
+ *  puder ser lido devolve [] (nunca deixa o Início falhar). */
 export async function fetchNotifications(max = 40) {
-  const q = query(collection(db, 'notifications'), orderBy('createdAt', 'desc'), limit(max));
-  const snap = await getDocs(q);
-  return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  try {
+    const q = query(collection(db, 'notifications'), orderBy('createdAt', 'desc'), limit(max));
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  } catch (e) {
+    if (e?.code !== 'permission-denied') throw e;
+  }
+  const uid = meuUid();
+  const out = new Map();
+  const juntar = (snap) => snap.docs.forEach((d) => out.set(d.id, { id: d.id, ...d.data() }));
+  if (uid) {
+    try { juntar(await getDocs(query(collection(db, 'notifications'), where('targetUid', '==', uid)))); } catch (_) {}
+    try {
+      const eu = await getUser(uid);
+      if (eu && eu.role) {
+        juntar(await getDocs(query(collection(db, 'notifications'), where('targetRole', 'array-contains', eu.role))));
+      }
+    } catch (_) {}
+  }
+  return [...out.values()]
+    .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')))
+    .slice(0, max);
 }
 
 export async function createNotification({ type, title, text, link }) {
@@ -382,7 +467,10 @@ export async function writeAuditLog(action, details = {}, actor = {}) {
       action,
       details,
       by: actor.name || actor.email || 'app',
-      byUid: actor.uid || '',
+      // As regras exigem byUid, byName e byRole iguais aos do documento do autor
+      byUid: actor.uid || meuUid(),
+      byName: actor.name || '',
+      byRole: actor.role || '',
       at: new Date().toISOString(),
     });
   } catch (e) {

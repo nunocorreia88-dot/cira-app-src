@@ -228,12 +228,17 @@ export function canEditTeam(actor, teamId) {
 }
 
 /** Capitão (e Tenente) edita só o campo da sua equipa. */
-export function canEditField(actor, fieldTeamId) {
-  if (!actor || !fieldTeamId) return false;
+export function canEditField(actor, campo, teams = []) {
+  if (!actor || !campo) return false;
   if (isAdmin(actor)) return true;
   if (normRole(actor.role) === 'comandante') return true;
-  if (['capitão', 'capitao', 'tenente'].includes(normRole(actor.role))) {
-    return actor.teamId === fieldTeamId;
+  // Capitão: só os campos da sua equipa (o id do campo está na lista fieldIds
+  // da equipa) — igual às regras do Firestore. O Tenente já não edita campos.
+  if (['capitão', 'capitao'].includes(normRole(actor.role))) {
+    const t = (teams || []).find((x) => String(x.name || '').trim() === String(actor.team || '').trim());
+    if (!t) return false;
+    const ids = Array.isArray(t.fieldIds) ? t.fieldIds : [];
+    return ids.includes(campo.id) || t.fieldId === campo.id;
   }
   return false;
 }
