@@ -131,16 +131,18 @@ export default function EventsScreen({ profile, onOpenBalancer }) {
               <Card key={ev.id} style={{ marginTop: 12, opacity: ev.status === 'canceled' ? 0.65 : 1 }}>
                 <TouchableOpacity onPress={() => setDetail(ev)} activeOpacity={0.7}>
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                    <View style={{ flex: 1, paddingRight: 8 }}>
-                      <Text style={[st.title, ev.status === 'canceled' && { textDecorationLine: 'line-through', color: C.text3 }]}>
+                    <View style={{ flex: 1, flexShrink: 1, paddingRight: 8, minWidth: 0 }}>
+                      <Text style={[st.title, ev.status === 'canceled' && { textDecorationLine: 'line-through', color: C.text3 }]} numberOfLines={3}>
                         {ev.title}
                       </Text>
-                      <Text style={st.date}>
+                      <Text style={st.date} numberOfLines={2}>
                         {formatDate(ev.date)}
                         {ev.yardGame ? '  ·  🎯 Quintal' : ''}
                       </Text>
                     </View>
-                    <Badge label={stt.label} color={stt.color} bg={stt.bg} />
+                    <View style={{ flexShrink: 0 }}>
+                      <Badge label={stt.label} color={stt.color} bg={stt.bg} />
+                    </View>
                   </View>
 
                   {!!ev.statusNote && (

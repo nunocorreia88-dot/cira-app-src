@@ -54,17 +54,17 @@ export const DARK = {
 // Claro: fundo quase branco, cartões brancos, texto zinc-900, âmbar mais escuro
 // (o âmbar do tema escuro não se lê sobre branco).
 export const LIGHT = {
-  bg: '#f4f2f0',
+  bg: '#f1efec',
   card: '#ffffff',
   card2: '#f0eee8',
-  border: '#e0ddd5',
-  border2: '#c9c4b8',
-  text: '#18181b',
-  text2: '#52525b',
-  text3: '#6f6f78',
-  amber: '#d97706',
-  amberDark: '#b45309',
-  amberSoft: 'rgba(217,119,6,0.12)',
+  border: '#d9d5cc',
+  border2: '#bdb7a9',
+  text: '#0b0b0d',
+  text2: '#3a3a42',
+  text3: '#5c5c66',
+  amber: '#b45309',
+  amberDark: '#92400e',
+  amberSoft: 'rgba(180,83,9,0.10)',
   surface: '#e8e5e0',
   green: '#047857',
   onGreen: '#ffffff',
@@ -138,11 +138,11 @@ export const C = new Proxy({}, {
 /**
  * Cria os estilos de um ecrã com as cores do tema ativo.
  *
- * Os ecrãs chamam isto uma única vez, ao carregar o módulo. Por isso o resultado
- * não pode ficar fixo: devolve-se um objeto "preguiçoso" que volta a correr a
- * fábrica sempre que o tema ativo muda. Assim `st.card`, `st.h1`, etc. dão sempre
- * as cores do tema atual (no modo claro os cartões ficavam escuros e os títulos
- * brancos).
+ * IMPORTANTE: os ecrãs chamam isto uma única vez, ao carregar o módulo (quando
+ * o tema ainda é o escuro). Por isso o resultado NÃO pode ficar fixo: devolve-se
+ * um objeto "preguiçoso" que volta a correr a fábrica sempre que o tema ativo
+ * muda. Assim `st.card`, `st.h1`, etc. dão sempre as cores do tema atual
+ * (antes, no modo claro, os cartões ficavam escuros e os títulos brancos).
  */
 export function makeStyles(factory) {
   let cache = null;
@@ -235,10 +235,10 @@ export const EVENT_STATUS = {
 export const ALL_RANKS = [
   '1. Capitão',
   '2. Tenente',
-  '3. Alféres',
+  '3. Alferes',
   '4. Chefe',
-  '5. 1º Sargento',
-  '6. 2º Sargento',
+  '5. 1.º Sargento',
+  '6. 2.º Sargento',
   '7. Furriel',
   '8. Cabo',
   '9. Soldado',

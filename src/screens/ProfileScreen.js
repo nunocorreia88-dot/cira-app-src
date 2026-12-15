@@ -9,7 +9,7 @@ import {
 import { C, S, makeStyles, getThemeMode, setThemeMode, subscribeTheme } from '../theme';
 import { Card, Badge, Btn, Field, SectionTitle, ModalSheet } from '../components';
 import { fetchEvents, fetchUsers } from '../data';
-import { isPendente } from '../utils';
+import { isPendente, quotaState, quotaDate } from '../utils';
 import { auth } from '../firebase';
 import appJson from '../../app.json';
 
@@ -136,6 +136,32 @@ export default function ProfileScreen({ profile, onLogout, onRefresh }) {
           </>
         )}
       </Card>
+
+      {!pendente && (
+        <>
+          <SectionTitle>Cota</SectionTitle>
+          <Card>
+            {(() => {
+              const est = quotaState(profile);
+              return (
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <View style={{ flex: 1, paddingRight: 10 }}>
+                    <Text style={st.muted}>
+                      {est === 'em-dia' ? 'Válida até' : est === 'em-falta' ? 'Expirou em' : 'Ainda sem pagamento registado'}
+                    </Text>
+                    {est !== 'sem-registo' && (
+                      <Text style={{ color: C.text, fontSize: 18, fontWeight: '800', marginTop: 3 }}>{quotaDate(profile.quotaValidUntil)}</Text>
+                    )}
+                  </View>
+                  {est === 'em-dia' && <Badge label="EM DIA" color={C.green} bg={C.greenSoft} />}
+                  {est === 'em-falta' && <Badge label="EM FALTA" color={C.red} bg={C.redSoft} />}
+                  {est === 'sem-registo' && <Badge label="SEM REGISTO" color={C.text3} bg={C.overlaySoft} />}
+                </View>
+              );
+            })()}
+          </Card>
+        </>
+      )}
 
       <SectionTitle>Tema</SectionTitle>
       <Card>

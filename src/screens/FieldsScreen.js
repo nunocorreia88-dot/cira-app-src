@@ -103,8 +103,9 @@ export default function FieldsScreen({ profile }) {
           <Empty icon="📍" text="Ainda não há campos registados." />
         ) : (
           fields.map((campo) => {
-            const equipa = teamName(campo.teamId);
-            const podeEditar = canEditField(profile, campo.teamId);
+            // O site guarda o nome da equipa em `team`; a app antiga guardava `teamId`
+            const equipa = (campo.team && campo.team !== 'Nenhuma') ? campo.team : teamName(campo.teamId);
+            const podeEditar = canEditField(profile, campo, teams);
             return (
               <Card key={campo.id} style={{ marginTop: 12 }}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
@@ -171,7 +172,8 @@ function FieldForm({ campo, teams, profile, busy, setBusy, onClose, onDone }) {
     if (!campo) return;
     setName(campo.name || '');
     setLocation(campo.location || '');
-    setTeamId(campo.teamId || '');
+    const porNome = teams.find((t) => campo.team && t.name === campo.team);
+    setTeamId((porNome && porNome.id) || campo.teamId || '');
     setMapsUrl(campo.mapsUrl || '');
     setLat(campo.lat != null ? String(campo.lat) : '');
     setLng(campo.lng != null ? String(campo.lng) : '');
@@ -192,13 +194,19 @@ function FieldForm({ campo, teams, profile, busy, setBusy, onClose, onDone }) {
     }
     setBusy(true);
     try {
-      const equipa = teams.find((t) => t.id === teamId);
+      // Comandante/Site Admin escolhem a equipa; o Capitão só trabalha na sua.
+      const comando = isAdminOrCommander(profile);
+      const escolhida = teams.find((t) => t.id === teamId);
+      const nomeEquipa = comando ? (escolhida ? escolhida.name : '') : String(profile?.team || '').trim();
+      const idEquipa = comando
+        ? (teamId || '')
+        : ((teams.find((t) => t.name === nomeEquipa) || {}).id || '');
       const payload = {
         name: name.trim(),
         location: location.trim(),
-        teamId: teamId || '',
+        teamId: idEquipa,
         // O site lê o campo pela equipa em `team` (nome), não pelo id.
-        team: equipa ? equipa.name : '',
+        team: nomeEquipa,
         mapsUrl: mapsUrl.trim(),
         lat: lat.trim() ? Number(lat.replace(',', '.')) : null,
         lng: lng.trim() ? Number(lng.replace(',', '.')) : null,
@@ -208,6 +216,9 @@ function FieldForm({ campo, teams, profile, busy, setBusy, onClose, onDone }) {
         await writeAuditLog('field_create', { name: payload.name }, profile);
       } else {
         await updateField(campo.id, payload);
+        // Mudou de equipa: tira da lista da antiga e põe na nova
+        if (campo.team && campo.team !== payload.team) await unlinkFieldFromTeam(campo.team, campo.id);
+        await linkFieldToTeam(payload.team, campo.id);
         await writeAuditLog('field_update', { name: payload.name }, profile);
       }
       onDone();
@@ -248,12 +259,16 @@ function FieldForm({ campo, teams, profile, busy, setBusy, onClose, onDone }) {
       <Field label="Localidade / morada" value={location} onChangeText={setLocation} placeholder="Ex.: Santarém" />
 
       <Text style={st.label}>Equipa responsável</Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginBottom: 8 }}>
-        <Chip label="Nenhuma" active={!teamId} onPress={() => setTeamId('')} />
-        {teams.map((t) => (
-          <Chip key={t.id} label={t.name} active={teamId === t.id} onPress={() => setTeamId(t.id)} />
-        ))}
-      </View>
+      {(isAdmin(profile) || String(profile?.role || '').toLowerCase() === 'comandante') ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginBottom: 8 }}>
+          <Chip label="Nenhuma" active={!teamId} onPress={() => setTeamId('')} />
+          {teams.map((t) => (
+            <Chip key={t.id} label={t.name} active={teamId === t.id} onPress={() => setTeamId(t.id)} />
+          ))}
+        </View>
+      ) : (
+        <Text style={{ color: C.text2, fontSize: 13, marginBottom: 10 }}>{profile?.team || 'Nenhuma'}</Text>
+      )}
 
       <Field label="Link do mapa (opcional)" value={mapsUrl} onChangeText={setMapsUrl} placeholder="https://maps.app.goo.gl/..." />
       <View style={{ flexDirection: 'row', gap: 8 }}>

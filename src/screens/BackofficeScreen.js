@@ -15,9 +15,9 @@ import {
   createNotification, writeAuditLog, fetchPublicRsvps,
 } from '../data';
 import {
-  canPublish, canManageTeams, canManageUsers, isAdmin, todayISO, pickImageBase64,
-  stripHtml, truncate, canApproveUser, canAssignRank, canAssignRole,
-  isAdminOrCommander, normRole, isCommander,
+  canPublish, canManageTeams, canManageUsers, isAdmin, isCommander, todayISO, pickImageBase64,
+  stripHtml, truncate, canApproveUser, canDeleteUser, canAssignRank, canAssignRole,
+  isAdminOrCommander, normRole,
 } from '../utils';
 
 const SECTIONS = [
@@ -42,7 +42,7 @@ export default function BackofficeScreen({ profile }) {
   const allowed = SECTIONS.filter((s) => {
     if (s.key === 'pending' || s.key === 'users') return canManageUsers(profile);
     if (s.key === 'teams') return canManageTeams(profile);
-    if (s.key === 'quotas') return isCommander(profile);
+    if (s.key === 'quotas') return isCommander(profile); // só Comandante e Site Admin
     return canPublish(profile);
   });
 
@@ -139,16 +139,16 @@ function PendingAdmin({ profile }) {
       ) : (
         visiveis.map((u) => (
           <Card key={u.id} style={{ marginTop: 12, borderColor: C.amber + '55' }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
               <View style={[st.avatar, { alignItems: 'center', justifyContent: 'center' }]}>
                 <Text style={{ color: C.amber, fontWeight: 'bold', fontSize: 12 }}>
                   {(u.name || 'U').slice(0, 2).toUpperCase()}
                 </Text>
               </View>
-              <View style={{ flex: 1, marginLeft: 10 }}>
-                <Text style={st.itemTitle}>{u.name || 'Sem nome'}</Text>
-                <Text style={st.itemMeta}>{u.email || ''}</Text>
-                <Text style={st.itemMeta}>Equipa pedida: {u.team || 'Nenhuma'}</Text>
+              <View style={{ flex: 1, flexShrink: 1, marginLeft: 10, minWidth: 0 }}>
+                <Text style={st.itemTitle} numberOfLines={2}>{u.name || 'Sem nome'}</Text>
+                <Text style={st.itemMeta} numberOfLines={2}>{u.email || ''}</Text>
+                <Text style={st.itemMeta} numberOfLines={2}>Equipa pedida: {u.team || 'Nenhuma'}</Text>
                 {!!u.createdAt && (
                   <Text style={st.muted}>
                     Registo em {new Date(u.createdAt).toLocaleDateString('pt-PT')}
@@ -156,7 +156,7 @@ function PendingAdmin({ profile }) {
                 )}
               </View>
             </View>
-            <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
+            <View style={{ flexDirection: 'row', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
               <Btn
                 title={busyId === u.id ? 'A aprovar...' : 'Aprovar'}
                 small
@@ -164,9 +164,9 @@ function PendingAdmin({ profile }) {
                 textColor={C.onGreen}
                 onPress={() => aprovar(u)}
                 disabled={busyId === u.id}
-                style={{ flex: 1 }}
+                style={{ flex: 1, minWidth: 100 }}
               />
-              <Btn title="Recusar" small outline color={C.red} onPress={() => rejeitar(u)} style={{ flex: 1 }} />
+              <Btn title="Recusar" small outline color={C.red} onPress={() => rejeitar(u)} style={{ flex: 1, minWidth: 100 }} />
             </View>
           </Card>
         ))
@@ -274,10 +274,10 @@ function NewsSection({ profile, kind }) {
       ) : (
         items.map((it) => (
           <Card key={it.id} style={{ marginTop: 12 }}>
-            <Text style={st.itemTitle}>{it.title}</Text>
-            <Text style={st.itemMeta}>{it.date || ''} · {it.author || 'Comando'}</Text>
-            <Text style={st.itemBody} numberOfLines={2}>{stripHtml(it.content || it.description)}</Text>
-            <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
+            <Text style={st.itemTitle} numberOfLines={3}>{it.title}</Text>
+            <Text style={st.itemMeta} numberOfLines={2}>{it.date || ''} · {it.author || 'Comando'}</Text>
+            <Text style={st.itemBody} numberOfLines={3}>{stripHtml(it.content || it.description)}</Text>
+            <View style={{ flexDirection: 'row', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
               <Btn title="Editar" small outline color={C.amber} onPress={() => openEdit(it)} />
               <Btn title="Apagar" small outline color={C.red} onPress={() => remove(it)} />
             </View>
@@ -417,11 +417,11 @@ function EventsAdmin({ profile }) {
           const n = Object.values(ev.rsvps || {}).filter((v) => v === 'going').length;
           return (
             <Card key={ev.id} style={{ marginTop: 12 }}>
-              <Text style={st.itemTitle}>{ev.title}</Text>
-              <Text style={st.itemMeta}>
+              <Text style={st.itemTitle} numberOfLines={3}>{ev.title}</Text>
+              <Text style={st.itemMeta} numberOfLines={2}>
                 {ev.date} · {n} confirmado(s){ev.yardGame ? ' · 🎯 quintal' : ''}
               </Text>
-              {!!ev.statusNote && <Text style={{ color: C.amber, fontSize: 11, marginTop: 4 }}>{ev.statusNote}</Text>}
+              {!!ev.statusNote && <Text style={{ color: C.amber, fontSize: 11, marginTop: 4 }} numberOfLines={3}>{ev.statusNote}</Text>}
               <View style={{ flexDirection: 'row', gap: 6, marginTop: 8, flexWrap: 'wrap' }}>
                 <Badge label={(ev.status || 'active').toUpperCase()} color={ev.status === 'canceled' ? C.red : ev.status === 'postponed' ? C.amber : C.green}
                   bg={ev.status === 'canceled' ? C.redSoft : ev.status === 'postponed' ? C.amberSoft : C.greenSoft} />
@@ -658,22 +658,23 @@ function TeamsAdmin({ profile }) {
       </View>
 
       {loading ? <Loading /> : teams.map((t) => (
-        <Card key={t.id} style={{ marginTop: 12, flexDirection: 'row', alignItems: 'center' }}>
-          {t.logoUrl ? <Image source={{ uri: t.logoUrl }} style={st.logo} /> : (
-            <View style={[st.logo, { alignItems: 'center', justifyContent: 'center' }]}>
-              <Text style={{ color: C.amber, fontWeight: 'bold' }}>{(t.tag || t.name || '?').slice(0, 3).toUpperCase()}</Text>
+        <Card key={t.id} style={{ marginTop: 12 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            {t.logoUrl ? <Image source={{ uri: t.logoUrl }} style={st.logo} /> : (
+              <View style={[st.logo, { alignItems: 'center', justifyContent: 'center' }]}>
+                <Text style={{ color: C.amber, fontWeight: 'bold' }}>{(t.tag || t.name || '?').slice(0, 3).toUpperCase()}</Text>
+              </View>
+            )}
+            <View style={{ flex: 1, flexShrink: 1, marginLeft: 10, minWidth: 0 }}>
+              <Text style={st.itemTitle} numberOfLines={2}>{t.name}</Text>
+              <Text style={st.itemMeta} numberOfLines={2}>{t.type || 'Airsoft'}{t.tag ? ' · ' + t.tag : ''}</Text>
             </View>
-          )}
-          <View style={{ flex: 1, marginLeft: 10 }}>
-            <Text style={st.itemTitle}>{t.name}</Text>
-            <Text style={st.itemMeta}>{t.type || 'Airsoft'}{t.tag ? ' · ' + t.tag : ''}</Text>
           </View>
           {canManageTeams(profile) && (
-            <>
+            <View style={{ flexDirection: 'row', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
               <Btn title="Editar" small outline color={C.amber} onPress={() => openEdit(t)} />
-              <View style={{ width: 6 }} />
-              <Btn title="✕" small outline color={C.red} onPress={() => remove(t)} />
-            </>
+              <Btn title="Apagar" small outline color={C.red} onPress={() => remove(t)} />
+            </View>
           )}
         </Card>
       ))}
@@ -825,18 +826,20 @@ function UsersAdmin({ profile }) {
           const pend = u.pendingApproval === true || u.role === 'Convidado';
           return (
             <Card key={u.id} style={{ marginTop: 12 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
                 {u.photoUrl ? <Image source={{ uri: u.photoUrl }} style={st.avatar} /> : (
                   <View style={[st.avatar, { alignItems: 'center', justifyContent: 'center' }]}>
                     <Text style={{ color: C.amber, fontWeight: 'bold', fontSize: 12 }}>{(u.name || 'U').slice(0, 2).toUpperCase()}</Text>
                   </View>
                 )}
-                <View style={{ flex: 1, marginLeft: 10 }}>
-                  <Text style={st.itemTitle}>{u.name || 'Sem nome'}</Text>
-                  <Text style={st.itemMeta}>{u.email || ''}</Text>
-                  <Text style={st.itemMeta}>{u.team || 'Sem equipa'} · {u.rank || 'Recruta'} · {u.role || 'Convidado'}</Text>
+                <View style={{ flex: 1, flexShrink: 1, marginLeft: 10, minWidth: 0 }}>
+                  <Text style={st.itemTitle} numberOfLines={2}>{u.name || 'Sem nome'}</Text>
+                  <Text style={st.itemMeta} numberOfLines={2}>{u.email || ''}</Text>
+                  <Text style={st.itemMeta} numberOfLines={3}>{u.team || 'Sem equipa'} · {u.rank || 'Recruta'} · {u.role || 'Convidado'}</Text>
                 </View>
-                <Badge label={pend ? 'PENDENTE' : 'OK'} color={pend ? C.amber : C.green} bg={pend ? C.amberSoft : C.greenSoft} />
+                <View style={{ marginLeft: 8, flexShrink: 0 }}>
+                  <Badge label={pend ? 'PENDENTE' : 'OK'} color={pend ? C.amber : C.green} bg={pend ? C.amberSoft : C.greenSoft} />
+                </View>
               </View>
 
               <View style={{ flexDirection: 'row', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
@@ -844,7 +847,9 @@ function UsersAdmin({ profile }) {
                 {pend && canApproveUser(profile, u) && (
                   <Btn title="Aprovar" small color={C.green} textColor={C.onGreen} onPress={() => aprovar(u)} />
                 )}
-                {isAdmin(profile) && <Btn title="Apagar" small outline color={C.red} onPress={() => apagar(u)} />}
+                {canDeleteUser(profile, u) && (
+                  <Btn title="Apagar" small outline color={C.red} onPress={() => apagar(u)} />
+                )}
               </View>
             </Card>
           );
@@ -911,12 +916,12 @@ const st = makeStyles(() => ({
   h1: { color: C.text, fontSize: 24, fontWeight: '800', marginBottom: 4 },
   sub: { color: C.text3, fontSize: 14, marginTop: 2, fontWeight: '500' },
   label: { color: C.text2, fontSize: 13, fontWeight: '600', marginBottom: 8 },
-  itemTitle: { color: C.text, fontSize: 15, fontWeight: '700', lineHeight: 22 },
-  itemMeta: { color: C.text3, fontSize: 12, marginTop: 4 },
+  itemTitle: { color: C.text, fontSize: 15, fontWeight: '700', lineHeight: 22, flexShrink: 1 },
+  itemMeta: { color: C.text3, fontSize: 12, marginTop: 4, lineHeight: 17, flexShrink: 1 },
   itemBody: { color: C.text2, fontSize: 13, lineHeight: 20, marginTop: 8 },
-  muted: { color: C.text3, fontSize: 11 },
-  logo: { width: 48, height: 48, borderRadius: 12, backgroundColor: C.surface },
-  avatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: C.surface },
+  muted: { color: C.text3, fontSize: 11, lineHeight: 16 },
+  logo: { width: 48, height: 48, borderRadius: 12, backgroundColor: C.surface, flexShrink: 0 },
+  avatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: C.surface, flexShrink: 0 },
   search: {
     backgroundColor: C.card, borderWidth: 1, borderColor: C.border, borderRadius: 12,
     paddingHorizontal: 14, paddingVertical: 12, color: C.text, fontSize: 14, marginTop: 14,

@@ -414,6 +414,28 @@ export async function createNotification({ type, title, text, link }) {
   }
 }
 
+/* ---------------- PUSH TOKENS ---------------- */
+
+/** Grava o Expo push token do dispositivo em pushTokens/{uid}. */
+export async function savePushToken(uid, token, extra = {}) {
+  if (!uid || !token) return;
+  await setDoc(doc(db, 'pushTokens', uid), {
+    token,
+    platform: extra.platform || 'android',
+    deviceName: extra.deviceName || '',
+    modelName: extra.modelName || '',
+    updatedAt: new Date().toISOString(),
+  }, { merge: true });
+}
+
+/** Remove o token (logout ou desinstalação). */
+export async function removePushToken(uid) {
+  if (!uid) return;
+  try {
+    await deleteDoc(doc(db, 'pushTokens', uid));
+  } catch (_) {}
+}
+
 /* ---------------- INSCRIÇÕES EXTERNAS ---------------- */
 
 export async function fetchPublicRsvps(eventId) {

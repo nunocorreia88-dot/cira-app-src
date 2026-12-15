@@ -9,8 +9,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   View, Text, ScrollView, TextInput, TouchableOpacity,
-  Alert, KeyboardAvoidingView, Platform, RefreshControl,
+  Alert, KeyboardAvoidingView, Platform, RefreshControl, Keyboard,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C, makeStyles } from '../theme';
 import { Loading, Empty } from '../components';
 import { fetchClubChat, sendClubChatMessage, deleteClubChatMessage } from '../data';
@@ -30,6 +31,21 @@ export default function ChatScreen({ profile }) {
   const [refreshing, setRefreshing] = useState(false);
   const [busy, setBusy] = useState(false);
   const scrollRef = useRef(null);
+
+  // Espaço para os botões de navegação do Android (voltar / início / recentes).
+  // Com botões visíveis o sistema reserva ~48 px em baixo: levantamos a barra do
+  // input por essa altura. Com navegação por gestos (só uma linha fina) ou sem
+  // barra, fica como estava. Com o teclado aberto não é preciso nada (o teclado
+  // já cobre os botões).
+  const insets = useSafeAreaInsets();
+  const [tecladoAberto, setTecladoAberto] = useState(false);
+  useEffect(() => {
+    const a = Keyboard.addListener('keyboardDidShow', () => setTecladoAberto(true));
+    const b = Keyboard.addListener('keyboardDidHide', () => setTecladoAberto(false));
+    return () => { a.remove(); b.remove(); };
+  }, []);
+  const botoesVisiveis = insets.bottom >= 36;
+  const espacoBotoes = botoesVisiveis && !tecladoAberto ? insets.bottom : 0;
 
   const load = useCallback(async (qual = aba) => {
     try {
@@ -202,7 +218,7 @@ export default function ChatScreen({ profile }) {
         )}
       </ScrollView>
 
-      <View style={st.inputBar}>
+      <View style={[st.inputBar, { paddingBottom: 12 + espacoBotoes }]}>
         <TextInput
           style={st.input}
           value={texto}
