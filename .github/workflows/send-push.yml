@@ -1,0 +1,36 @@
+# Envia push Expo para notificações novas no Firestore.
+# Corre a cada 5 minutos (e também manualmente em Actions → Run workflow).
+# Grátis no GitHub Actions (limites normais da conta free).
+#
+# Secret necessário (Settings → Secrets and variables → Actions):
+#   FIREBASE_SERVICE_ACCOUNT  → JSON completo da conta de serviço Firebase
+
+name: Enviar push (Expo)
+
+on:
+  schedule:
+    # A cada 5 minutos
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Instalar firebase-admin
+        run: npm install --no-save firebase-admin@13
+
+      - name: Enviar pushes pendentes
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: node scripts/send-push.mjs

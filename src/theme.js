@@ -13,13 +13,7 @@ import { Appearance } from 'react-native';
 const StyleSheet = {
   create: (obj) => {
     const out = {};
-    for (const k in obj) {
-      out[k] = obj[k] && typeof obj[k] === 'object' ? Object.assign({}, obj[k]) : obj[k];
-      // No Android, `elevation` desenha uma sombra que aparece como um retângulo
-      // por trás de fundos semitransparentes (botões/separadores ativos).
-      // Sem sombras o visual fica limpo e igual em todos os temas.
-      if (out[k] && typeof out[k] === 'object') delete out[k].elevation;
-    }
+    for (const k in obj) out[k] = obj[k] && typeof obj[k] === 'object' ? Object.assign({}, obj[k]) : obj[k];
     return out;
   },
   flatten: (s) => (Array.isArray(s) ? Object.assign({}, ...s.filter(Boolean)) : s),
@@ -241,10 +235,10 @@ export const EVENT_STATUS = {
 export const ALL_RANKS = [
   '1. Capitão',
   '2. Tenente',
-  '3. Alféres',
+  '3. Alferes',
   '4. Chefe',
-  '5. 1º Sargento',
-  '6. 2º Sargento',
+  '5. 1.º Sargento',
+  '6. 2.º Sargento',
   '7. Furriel',
   '8. Cabo',
   '9. Soldado',

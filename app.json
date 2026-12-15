@@ -3,15 +3,20 @@
     "name": "CIRA Airsoft",
     "slug": "cira-airsoft",
     "scheme": "cira-airsoft",
-    "version": "1.0.18",
+    "version": "1.0.17",
     "icon": "./icon-square.png",
     "android": {
       "package": "com.cira.airsoft",
-      "versionCode": 19,
+      "versionCode": 18,
       "adaptiveIcon": {
         "foregroundImage": "./icon-square.png",
         "backgroundColor": "#0f120e"
-      }
+      },
+      "permissions": [
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.RECEIVE_BOOT_COMPLETED",
+        "android.permission.VIBRATE"
+      ]
     },
     "plugins": [
       [
@@ -25,8 +30,15 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "O CIRA precisa de aceder às tuas fotos para publicares no marketplace e na galeria.",
-          "cameraPermission": "O CIRA precisa da câmara para fotografares artigos do marketplace."
+          "photosPermission": "O CIRA precisa de aceder \u00e0s tuas fotos para publicares no marketplace e na galeria.",
+          "cameraPermission": "O CIRA precisa da c\u00e2mara para fotografares artigos do marketplace."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#f59e0b",
+          "defaultChannel": "cira-default"
         }
       ]
     ],
@@ -39,6 +51,11 @@
     },
     "cli": {
       "appVersionSource": "local"
+    },
+    "notification": {
+      "color": "#f59e0b",
+      "androidMode": "default",
+      "androidCollapsedTitle": "CIRA"
     }
   }
 }

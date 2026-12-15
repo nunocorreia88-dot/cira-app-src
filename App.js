@@ -19,7 +19,8 @@ import { doc, getDoc } from 'firebase/firestore';
 import { auth, db } from './src/firebase';
 import { C, makeStyles, initTheme, watchSystemTheme, subscribeTheme, getActiveTheme } from './src/theme';
 import { getUser, createUserRecord, fetchTeams } from './src/data';
-import { canPublish, canManageUsers, podeUsarChat } from './src/utils';
+import { canPublish, canManageUsers, podeUsarChat, isApproved } from './src/utils';
+import { registarPushToken, desregistarPushToken, escutarNotificacoes } from './src/push';
 import appJson from './app.json';
 
 const APP_VERSION = appJson?.expo?.version || '1.0.0';
@@ -133,6 +134,27 @@ function AppInner() {
     return unsub;
   }, [refreshProfile]);
 
+  // Push: regista o token quando o utilizador está aprovado
+  useEffect(() => {
+    if (!user?.uid || !profile) return;
+    if (!isApproved(profile)) return;
+    registarPushToken(user.uid).catch(() => {});
+  }, [user?.uid, profile?.role, profile?.pendingApproval]);
+
+  // Push: escuta notificações recebidas / tocadas
+  useEffect(() => {
+    const stop = escutarNotificacoes({
+      onTocada: (res) => {
+        // Se a notificação tiver um link tipo "tab:eventos", muda de separador
+        const link = res?.notification?.request?.content?.data?.link;
+        if (typeof link === 'string' && link.startsWith('tab:')) {
+          setTab(link.slice(4));
+        }
+      },
+    });
+    return stop;
+  }, []);
+
   /** Login Google nativo — abre o seletor de contas do Android, sem navegador. */
   async function handleGoogleLogin() {
     setBusy(true);
@@ -219,7 +241,13 @@ function AppInner() {
   }
 
   async function handleLogout() {
-    try { await signOut(auth); setTab('inicio'); } catch (e) { Alert.alert('Erro', e.message); }
+    try {
+      if (user?.uid) await desregistarPushToken(user.uid);
+      await signOut(auth);
+      setTab('inicio');
+    } catch (e) {
+      Alert.alert('Erro', e.message);
+    }
   }
 
   if (loading) {

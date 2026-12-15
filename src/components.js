@@ -106,8 +106,8 @@ export function ModalSheet({ visible, title, onClose, children, footer }) {
     <View style={st.sheetOverlay}>
       <View style={st.sheet}>
         <View style={st.sheetHead}>
-          <Text style={st.sheetTitle}>{title}</Text>
-          <TouchableOpacity onPress={onClose} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
+          <Text style={st.sheetTitle} numberOfLines={2}>{title}</Text>
+          <TouchableOpacity onPress={onClose} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} style={{ marginLeft: 10, flexShrink: 0 }}>
             <Text style={{ color: C.text2, fontSize: 20 }}>✕</Text>
           </TouchableOpacity>
         </View>
@@ -152,7 +152,8 @@ const st = makeStyles(() => ({
   sectionTitle: { color: C.amber, fontSize: 12, fontWeight: 'bold', letterSpacing: 0.8, textTransform: 'uppercase' },
   chip: {
     paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20,
-    borderWidth: 1, borderColor: C.border, backgroundColor: C.card, marginRight: 8,
+    borderWidth: 1, borderColor: C.border, backgroundColor: C.card,
+    marginRight: 8, marginBottom: 8,
   },
   chipText: { color: C.text2, fontSize: 11 },
   sheetOverlay: {
@@ -167,5 +168,5 @@ const st = makeStyles(() => ({
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
     marginBottom: 14, borderBottomWidth: 1, borderBottomColor: C.border, paddingBottom: 10,
   },
-  sheetTitle: { color: C.amber, fontSize: 15, fontWeight: 'bold' },
+  sheetTitle: { color: C.amber, fontSize: 15, fontWeight: 'bold', flex: 1, flexShrink: 1 },
 }));

@@ -149,14 +149,33 @@ export function canManageUsers(u) {
   return ['tenente', 'comandante', 'capitão', 'capitao'].includes(normRole(u.role));
 }
 
-/** Tenente aprova qualquer conta; Capitão só a própria equipa. */
+/**
+ * Aprovar / gerir conta — alinhado com as regras Firestore:
+ *  - Site Admin e Comandante: qualquer conta
+ *  - Capitão e Tenente: só membros da própria equipa
+ */
 export function canApproveUser(actor, target) {
   if (!actor || !target) return false;
   if (isAdmin(actor)) return true;
   if (normRole(actor.role) === 'comandante') return true;
-  if (normRole(actor.role) === 'tenente') return true;
-  if (normRole(actor.role) === 'capitão' || normRole(actor.role) === 'capitao') {
+  if (['tenente', 'capitão', 'capitao'].includes(normRole(actor.role))) {
     return sameTeam(actor, target);
+  }
+  return false;
+}
+
+/**
+ * Apagar registo de utilizador — regras Firestore:
+ *  - Site Admin / Comandante: qualquer
+ *  - Capitão / Tenente: só pendentes ou Convidados da própria equipa
+ */
+export function canDeleteUser(actor, target) {
+  if (!actor || !target) return false;
+  if (isAdmin(actor)) return true;
+  if (normRole(actor.role) === 'comandante') return true;
+  if (['tenente', 'capitão', 'capitao'].includes(normRole(actor.role))) {
+    const pend = target.pendingApproval === true || normRole(target.role) === 'convidado';
+    return pend && sameTeam(actor, target);
   }
   return false;
 }
@@ -168,77 +187,81 @@ export function sameTeam(a, b) {
   return !!ta && ta === tb;
 }
 
-/** Teto hierárquico por rank: ninguém atribui rank igual ou superior ao seu.
- *  Ranking: 1.Capitão > 2.Tenente > 3.Alferes > 4.Chefe > 5.1.ºSgt > 6.2.ºSgt > 7.Furriel > 8.Cabo > 9.Soldado > 10.Recruta > 11.Convidado
+/**
+ * Teto de patentes (rules canAssignRank): menor número = mais alto.
  *  Site Admin: sem limite.
- *  Comandante: promove no máximo até Capitão (rank 1).
- *  Capitão: promove até Alféres (rank 3), só na sua equipa.
+ *  Comandante: qualquer patente (>= 1).
+ *  Capitão e Tenente: até Alféres para baixo (pos >= 3).
  */
 export function canAssignRank(actor, targetRank) {
   if (!actor || !targetRank) return false;
   if (isAdmin(actor)) return true;
 
-  const myRank = actor.rank || '11. Convidado / Externo';
-  const myRankNum = parseInt(myRank.split('.')[0] || '11');
-  const targetRankNum = parseInt(targetRank.split('.')[0] || '11');
+  const targetRankNum = parseInt(String(targetRank).split('.')[0] || '11', 10);
 
   if (normRole(actor.role) === 'comandante') {
     return targetRankNum >= 1;
   }
-  if (normRole(actor.role) === 'capitão' || normRole(actor.role) === 'capitao') {
-    return targetRankNum >= 3;
-  }
-  if (normRole(actor.role) === 'tenente') {
+  if (['capitão', 'capitao', 'tenente'].includes(normRole(actor.role))) {
     return targetRankNum >= 3;
   }
   return false;
 }
 
-/** Teto hierárquico por cargo: ninguém atribui cargo igual ou superior ao seu.
- *  Site Admin: sem limite.
- *  Comandante: qualquer cargo menos Site Admin.
- *  Capitão: qualquer cargo menos Site Admin e Comandante, só na sua equipa.
- *  Tenente: Operador, Tenente, Alferes, Chefe.
+/**
+ * Teto de cargos (rules canAssignRole) — só CARGOS, não patentes:
+ *  Site Admin: qualquer
+ *  Comandante: qualquer menos Site Admin
+ *  Capitão: Operador, Tenente, Convidado
+ *  Tenente: Operador, Convidado
  */
 export function canAssignRole(actor, targetRole) {
   if (!actor || !targetRole) return false;
   if (isAdmin(actor)) return true;
 
-  const allowed = {
-    'comandante': ['Operador', 'Tenente', 'Alferes', 'Chefe', '1.º Sargento', '2.º Sargento', 'Furriel', 'Cabo', 'Soldado', 'Recruta', 'Convidado', 'Comandante'],
-    'capitão': ['Operador', 'Tenente', 'Alferes', 'Chefe', '1.º Sargento', '2.º Sargento', 'Furriel', 'Cabo', 'Soldado', 'Recruta', 'Convidado'],
-    'capitao': ['Operador', 'Tenente', 'Alferes', 'Chefe', '1.º Sargento', '2.º Sargento', 'Furriel', 'Cabo', 'Soldado', 'Recruta', 'Convidado'],
-    'tenente': ['Operador', 'Tenente', 'Alferes', 'Chefe'],
-  };
-
+  const r = String(targetRole || '').trim();
   const myRole = normRole(actor.role);
-  if (!allowed[myRole]) return false;
-  return allowed[myRole].includes(targetRole);
-}
 
-/** Capitão (e Tenente) edita só a sua equipa. */
-export function canEditTeam(actor, teamId) {
-  if (!actor || !teamId) return false;
-  if (isAdmin(actor)) return true;
-  if (normRole(actor.role) === 'comandante') return true;
-  if (['capitão', 'capitao', 'tenente'].includes(normRole(actor.role))) {
-    return actor.teamId === teamId;
+  if (myRole === 'comandante') {
+    return r !== 'Site Admin';
+  }
+  if (myRole === 'capitão' || myRole === 'capitao') {
+    return ['Operador', 'Tenente', 'Convidado'].includes(r);
+  }
+  if (myRole === 'tenente') {
+    return ['Operador', 'Convidado'].includes(r);
   }
   return false;
 }
 
-/** Capitão (e Tenente) edita só o campo da sua equipa. */
-export function canEditField(actor, campo, teams = []) {
-  if (!actor || !campo) return false;
+/**
+ * Capitão edita só a sua equipa (regras: resource.data.name == userDoc().team).
+ * teamOrId pode ser o nome da equipa ou o id do documento.
+ */
+export function canEditTeam(actor, teamOrId) {
+  if (!actor || !teamOrId) return false;
   if (isAdmin(actor)) return true;
   if (normRole(actor.role) === 'comandante') return true;
-  // Capitão: só os campos da sua equipa (o id do campo está na lista fieldIds
-  // da equipa) — igual às regras do Firestore. O Tenente já não edita campos.
   if (['capitão', 'capitao'].includes(normRole(actor.role))) {
-    const t = (teams || []).find((x) => String(x.name || '').trim() === String(actor.team || '').trim());
-    if (!t) return false;
-    const ids = Array.isArray(t.fieldIds) ? t.fieldIds : [];
-    return ids.includes(campo.id) || t.fieldId === campo.id;
+    const minha = String(actor.team || actor.teamName || '').trim().toLowerCase();
+    const alvo = String(teamOrId || '').trim().toLowerCase();
+    return !!minha && (minha === alvo || actor.teamId === teamOrId);
+  }
+  return false;
+}
+
+/**
+ * Capitão edita só campos da sua equipa.
+ * fieldTeam pode ser o id ou o nome da equipa associada ao campo.
+ */
+export function canEditField(actor, fieldTeam) {
+  if (!actor || !fieldTeam) return false;
+  if (isAdmin(actor)) return true;
+  if (normRole(actor.role) === 'comandante') return true;
+  if (['capitão', 'capitao'].includes(normRole(actor.role))) {
+    const minha = String(actor.team || actor.teamName || '').trim().toLowerCase();
+    const alvo = String(fieldTeam || '').trim().toLowerCase();
+    return !!minha && (minha === alvo || actor.teamId === fieldTeam);
   }
   return false;
 }
