@@ -9,6 +9,7 @@ import {
 import { C, S, makeStyles, getThemeMode, setThemeMode, subscribeTheme } from '../theme';
 import { Card, Badge, Btn, Field, SectionTitle, ModalSheet } from '../components';
 import { fetchEvents, fetchUsers } from '../data';
+import { isPendente } from '../utils';
 import { auth } from '../firebase';
 import appJson from '../../app.json';
 
@@ -81,6 +82,7 @@ export default function ProfileScreen({ profile, onLogout, onRefresh }) {
 
   const p = profile || {};
   const inicial = (p.name || p.email || 'OP').slice(0, 2).toUpperCase();
+  const pendente = isPendente(p);
 
   return (
     <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: 28 }}>
@@ -94,10 +96,12 @@ export default function ProfileScreen({ profile, onLogout, onRefresh }) {
         <Text style={st.sub}>{p.role || 'Convidado'} · {p.rank || 'Recruta'}</Text>
         <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
           <Badge label={p.team || 'SEM EQUIPA'} />
+          {/* Regras: a conta conta como pendente se o documento o diz OU se o
+              cargo ainda é Convidado (contas antigas não têm pendingApproval). */}
           <Badge
-            label={p.pendingApproval ? 'PENDENTE' : 'CONTA ATIVA'}
-            color={p.pendingApproval ? C.amber : C.green}
-            bg={p.pendingApproval ? C.amberSoft : C.greenSoft}
+            label={pendente ? 'PENDENTE' : 'CONTA ATIVA'}
+            color={pendente ? C.amber : C.green}
+            bg={pendente ? C.amberSoft : C.greenSoft}
           />
         </View>
       </View>

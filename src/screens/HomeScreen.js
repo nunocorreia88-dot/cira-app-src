@@ -5,7 +5,7 @@ import {
 } from 'react-native';
 import { C, makeStyles } from '../theme';
 import { Card, Badge, Btn, Loading, Empty, SectionTitle, Chip, ModalSheet } from '../components';
-import { formatDate, timeAgo, stripHtml } from '../utils';
+import { formatDate, timeAgo, stripHtml, isPendente } from '../utils';
 import { fetchFeed, fetchNotifications, fetchEvents } from '../data';
 
 export default function HomeScreen({ profile }) {
@@ -68,7 +68,7 @@ export default function HomeScreen({ profile }) {
           </TouchableOpacity>
         </View>
 
-        {profile?.pendingApproval && (
+        {isPendente(profile) && (
           <Card style={{ marginTop: 14, borderColor: C.amber + '77', backgroundColor: C.amberSoft }}>
             <Text style={{ color: C.amber, fontSize: 12, fontWeight: '700' }}>⏳ Conta pendente de aprovação</Text>
             <Text style={{ color: C.text2, fontSize: 11, marginTop: 4, lineHeight: 16 }}>

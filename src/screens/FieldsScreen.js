@@ -9,7 +9,7 @@ import {
 import { C, makeStyles } from '../theme';
 import { Card, Badge, Btn, Field, Loading, Empty, SectionTitle, Chip, ModalSheet } from '../components';
 import { fetchFields, fetchTeams, createField, updateField, deleteField, writeAuditLog } from '../data';
-import { canEditField, canManageTeams, isAdmin } from '../utils';
+import { canEditField, isAdmin, isAdminOrCommander, normRole } from '../utils';
 
 /**
  * Abre a app de mapas na navegação até ao destino.
@@ -78,7 +78,9 @@ export default function FieldsScreen({ profile }) {
 
   if (loading) return <Loading text="A carregar os campos..." />;
 
-  const podeCriar = canManageTeams(profile);
+  // Regras: criar campos é do Comando; o Capitão cria/edita só os da sua equipa.
+  const podeCriar = isAdminOrCommander(profile)
+    || (normRole(profile?.role) === 'capitão' && !!String(profile?.team || '').trim());
 
   return (
     <View style={{ flex: 1 }}>
@@ -181,12 +183,22 @@ function FieldForm({ campo, teams, profile, busy, setBusy, onClose, onDone }) {
 
   const guardar = async () => {
     if (!name.trim()) return Alert.alert('Atenção', 'Indica o nome do campo.');
+    // Regras: Comandante cria qualquer campo; o Capitão só campos da sua equipa.
+    if (eNovo && !isAdminOrCommander(profile)) {
+      const equipa = teams.find((t) => t.id === teamId);
+      if (!equipa || equipa.name !== String(profile?.team || '').trim()) {
+        return Alert.alert('Sem permissão', 'Um Capitão só pode criar campos para a sua própria equipa.');
+      }
+    }
     setBusy(true);
     try {
+      const equipa = teams.find((t) => t.id === teamId);
       const payload = {
         name: name.trim(),
         location: location.trim(),
         teamId: teamId || '',
+        // O site lê o campo pela equipa em `team` (nome), não pelo id.
+        team: equipa ? equipa.name : '',
         mapsUrl: mapsUrl.trim(),
         lat: lat.trim() ? Number(lat.replace(',', '.')) : null,
         lng: lng.trim() ? Number(lng.replace(',', '.')) : null,

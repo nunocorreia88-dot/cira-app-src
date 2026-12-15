@@ -82,9 +82,16 @@ export async function fetchFeed() {
   });
 }
 
-export async function createNews({ title, content, author }) {
+/** Comandante/Site Admin e Capitão criam notícias e AAR (regras: isLieutenant()
+ *  cria). Cada documento leva o autor, porque só o autor (ou o Comandante) o
+ *  pode depois editar ou apagar. */
+export async function createNews({ title, content, author, authorUid }) {
   return addDoc(collection(db, 'news'), {
-    title, content, author: author || 'Comando', createdAt: new Date().toISOString(),
+    title,
+    content,
+    author: author || 'Comando',
+    authorUid: authorUid || '',
+    createdAt: new Date().toISOString(),
   });
 }
 
@@ -92,9 +99,14 @@ export async function updateNews(id, { title, content }) {
   await updateDoc(doc(db, 'news', id), { title, content, updatedAt: new Date().toISOString() });
 }
 
-export async function createAar({ title, date, description, author }) {
+export async function createAar({ title, date, description, author, authorUid }) {
   return addDoc(collection(db, 'aar'), {
-    title, date, description, author: author || 'Comando', createdAt: new Date().toISOString(),
+    title,
+    date,
+    description,
+    author: author || 'Comando',
+    authorUid: authorUid || '',
+    createdAt: new Date().toISOString(),
   });
 }
 
@@ -113,12 +125,23 @@ export async function fetchEvents() {
   return items.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
 }
 
-export async function createEvent({ title, date, description, mapsUrl, yardGame, status, statusNote }) {
-  return addDoc(collection(db, 'events'), {
-    title, date, description, mapsUrl: mapsUrl || '', yardGame: !!yardGame,
-    status: status || 'active', statusNote: statusNote || '',
-    rsvps: {}, createdAt: new Date().toISOString(),
-  });
+/** Cria um evento. `authorUid` é obrigatório para quem o criou poder editá-lo
+ *  ou apagá-lo depois (regras: Comandante ou autor). */
+export async function createEvent({ title, date, description, mapsUrl, yardGame, status, statusNote, author, authorUid }) {
+  const dados = {
+    title,
+    date,
+    description,
+    mapsUrl: mapsUrl || '',
+    yardGame: !!yardGame,
+    status: status || 'active',
+    statusNote: statusNote || '',
+    rsvps: {},
+    createdAt: new Date().toISOString(),
+    author: author || 'Comando',
+    authorUid: authorUid || '',
+  };
+  return addDoc(collection(db, 'events'), dados);
 }
 
 export async function updateEvent(id, patch) {
@@ -199,10 +222,17 @@ export async function fetchFields() {
 
 /* ---------------- CAMPOS (extra) ---------------- */
 
-export async function createField({ name, location, teamId, mapsUrl }) {
+export async function createField({ name, location, teamId, mapsUrl, lat, lng, team }) {
   return addDoc(collection(db, 'fields'), {
-    name, location: location || '', teamId: teamId || '',
-    mapsUrl: mapsUrl || '', createdAt: new Date().toISOString(),
+    name,
+    location: location || '',
+    // O site lê o campo pela equipa em `team` (e liga-o no fieldIds da equipa).
+    team: team || '',
+    teamId: teamId || '',
+    mapsUrl: mapsUrl || '',
+    lat: lat != null ? lat : null,
+    lng: lng != null ? lng : null,
+    createdAt: new Date().toISOString(),
   });
 }
 
@@ -220,12 +250,22 @@ export async function fetchMarketplace() {
   return fetchAll('marketplace');
 }
 
-export async function createMarketplace({ title, category, condition, price, description, photoUrl, whatsapp, showWhatsapp }) {
+/** Cria um anúncio. As regras exigem `sellerEmail` igual ao email de quem está
+ *  autenticado — é por ele que o dono edita e apaga o anúncio. */
+export async function createMarketplace({ title, category, condition, price, description, photoUrl, whatsapp, showWhatsapp, sellerEmail }) {
+  if (!sellerEmail) throw new Error('A tua conta não tem email: não é possível publicar no marketplace.');
   return addDoc(collection(db, 'marketplace'), {
-    title, category: category || '', condition: condition || '',
-    price: price || '', description: description || '', photoUrl: photoUrl || '',
-    whatsapp: whatsapp || '', showWhatsapp: !!showWhatsapp,
-    status: 'active', createdAt: new Date().toISOString(),
+    title,
+    category: category || '',
+    condition: condition || '',
+    price: price || '',
+    description: description || '',
+    photoUrl: photoUrl || '',
+    whatsapp: whatsapp || '',
+    showWhatsapp: !!showWhatsapp,
+    sellerEmail,
+    status: 'active',
+    createdAt: new Date().toISOString(),
   });
 }
 
@@ -261,14 +301,16 @@ function colecaoChat(aba) {
   return COLECOES_CHAT[aba] || COLECOES_CHAT.geral;
 }
 
-/** Lê o chat de uma aba. Em `equipa` traz as mensagens da equipa indicada
- *  (e, para Comandante / Site Admin, as de todas). */
-export async function fetchClubChat(aba = 'geral', equipa = '') {
+/** Lê o chat de uma aba. Em `equipa` traz só as mensagens da equipa indicada
+ *  (as regras também só deixam ler as da própria equipa; o Comandante e o Site
+ *  Admin leem as de todas). */
+export async function fetchClubChat(aba = 'geral', equipa = '', verTodas = false) {
   const lista = await fetchAll(colecaoChat(aba));
   if (aba !== 'equipa') return lista;
+  // Regras: o Comandante e o Site Admin leem as mensagens de todas as equipas.
+  if (verTodas) return lista;
   const minha = String(equipa || '').trim().toLowerCase();
-  const daEquipa = lista.filter((m) => String(m.team || '').trim().toLowerCase() === minha);
-  return daEquipa.length ? daEquipa : lista;
+  return lista.filter((m) => String(m.team || '').trim().toLowerCase() === minha);
 }
 
 export async function sendClubChatMessage({ aba = 'geral', uid, authorName, authorTeam, text }) {
@@ -277,8 +319,13 @@ export async function sendClubChatMessage({ aba = 'geral', uid, authorName, auth
     text: text.slice(0, 300),
     createdAt: new Date().toISOString(),
   };
-  // No chat de equipa a mensagem fica marcada com a equipa de quem escreve
-  if (aba === 'equipa') dados.team = String(authorTeam || '').trim();
+  // Regras (`club_chat_team`): a mensagem tem de levar a equipa de quem escreve
+  // e só entra quem é dessa equipa.
+  if (aba === 'equipa') {
+    const equipa = String(authorTeam || '').trim();
+    if (!equipa) throw new Error('Não tens equipa atribuída: o chat de equipa é só para membros de uma equipa.');
+    dados.team = equipa;
+  }
   return addDoc(collection(db, colecaoChat(aba)), dados);
 }
 
@@ -290,6 +337,62 @@ export async function deleteClubChatMessage(id, aba = 'geral') {
 
 export async function fetchSettings() {
   return fetchAll('settings');
+}
+
+/* ---------------- COTAS ---------------- */
+// Mesmas coleções/campos do site: `quotas` (um documento por pagamento) e,
+// no utilizador, quotaStatus / quotaValidUntil / lastQuotaId.
+// As regras do Firestore só deixam o Comandante e o Site Admin ler/escrever `quotas`.
+
+export async function fetchQuotas() {
+  const list = await fetchAll('quotas');
+  return list.sort((a, b) => (Number(b.paidAt) || 0) - (Number(a.paidAt) || 0));
+}
+
+/** Regista um pagamento e atualiza o estado da cota do membro.
+ *  Devolve { id, userUpdated } — se as regras recusarem a atualização do
+ *  membro, o pagamento fica gravado na mesma. */
+export async function createQuotaPayment(p, actor = {}) {
+  const now = new Date().toISOString();
+  const ref = await addDoc(collection(db, 'quotas'), {
+    userId: p.userId,
+    userName: p.userName || '',
+    userEmail: p.userEmail || '',
+    amount: Number(p.amount),
+    durationYears: Number(p.durationYears),
+    paidAt: p.paidAt,           // segundos (como no site)
+    validUntil: p.validUntil,   // segundos
+    method: p.method,
+    notes: p.notes || '',
+    // Regras: o nome gravado tem de ser o do documento de quem está autenticado.
+    registeredBy: actor.uid || '',
+    registeredByName: actor.name || actor.email || 'Admin',
+    createdAt: now,
+    updatedAt: now,
+  });
+  let userUpdated = true;
+  try {
+    await updateUser(p.userId, { quotaStatus: 'ativa', quotaValidUntil: p.validUntil, lastQuotaId: ref.id });
+  } catch (_) {
+    userUpdated = false;
+  }
+  return { id: ref.id, userUpdated };
+}
+
+/** Apaga um pagamento e recalcula a cota do membro com os que restam. */
+export async function deleteQuotaPayment(quotaId, userId) {
+  await deleteDoc(doc(db, 'quotas', quotaId));
+  if (!userId) return;
+  const restantes = (await fetchQuotas()).filter((q) => q.userId === userId);
+  restantes.sort((a, b) => (Number(b.validUntil) || 0) - (Number(a.validUntil) || 0));
+  const ultimo = restantes[0] || null;
+  try {
+    await updateUser(userId, {
+      quotaStatus: ultimo ? 'ativa' : 'sem_cota',
+      quotaValidUntil: ultimo ? ultimo.validUntil : null,
+      lastQuotaId: ultimo ? ultimo.id : null,
+    });
+  } catch (_) {}
 }
 
 /* ---------------- NOTIFICAÇÕES ---------------- */
@@ -320,6 +423,8 @@ export async function fetchPublicRsvps(eventId) {
 
 /* ---------------- REGISTO DE ALTERAÇÕES ---------------- */
 
+/** Registo de alterações. As regras exigem byUid == quem está autenticado e
+ *  byName/byRole iguais aos do documento do próprio (não se pode forjar). */
 export async function writeAuditLog(action, details = {}, actor = {}) {
   try {
     await addDoc(collection(db, 'audit'), {
@@ -327,6 +432,8 @@ export async function writeAuditLog(action, details = {}, actor = {}) {
       details,
       by: actor.name || actor.email || 'app',
       byUid: actor.uid || '',
+      byName: actor.name || '',
+      byRole: actor.role || '',
       at: new Date().toISOString(),
     });
   } catch (e) {

@@ -271,6 +271,9 @@ function MarketplaceForm({ visible, profile, busy, setBusy, onClose, onDone }) {
         photoUrl: photo.uri,
         whatsapp: normalizaTelefone(whatsapp),
         showWhatsapp: showWhatsapp && !!normalizaTelefone(whatsapp),
+        // Regras: o anúncio tem de levar o email de quem o publica (é por ele
+        // que o dono o pode editar ou apagar).
+        sellerEmail: String(profile?.email || '').toLowerCase(),
       });
       await writeAuditLog('marketplace_publish', { title: title.trim() }, profile);
       reset();

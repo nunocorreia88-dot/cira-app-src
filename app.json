@@ -3,11 +3,11 @@
     "name": "CIRA Airsoft",
     "slug": "cira-airsoft",
     "scheme": "cira-airsoft",
-    "version": "1.0.15",
+    "version": "1.0.17",
     "icon": "./icon-square.png",
     "android": {
       "package": "com.cira.airsoft",
-      "versionCode": 16,
+      "versionCode": 18,
       "adaptiveIcon": {
         "foregroundImage": "./icon-square.png",
         "backgroundColor": "#0f120e"

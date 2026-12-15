@@ -14,7 +14,9 @@ import {
 import { C, makeStyles } from '../theme';
 import { Loading, Empty } from '../components';
 import { fetchClubChat, sendClubChatMessage, deleteClubChatMessage } from '../data';
-import { timeAgo, canPublish, podeUsarChat, isModeradorChat, SEM_EQUIPA } from '../utils';
+import {
+  timeAgo, canPublish, podeUsarChat, isModeradorChat, isAdminOrCommander, SEM_EQUIPA,
+} from '../utils';
 
 export default function ChatScreen({ profile }) {
   const podeAdmin = isModeradorChat(profile);
@@ -31,7 +33,7 @@ export default function ChatScreen({ profile }) {
 
   const load = useCallback(async (qual = aba) => {
     try {
-      const list = await fetchClubChat(qual, equipa);
+      const list = await fetchClubChat(qual, equipa, isAdminOrCommander(profile));
       list.sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
       setMsgs(list);
     } catch (e) {
@@ -46,7 +48,7 @@ export default function ChatScreen({ profile }) {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [aba, equipa]);
+  }, [aba, equipa, profile]);
 
   useEffect(() => { load(aba); }, [aba, load]);
 
@@ -81,7 +83,11 @@ export default function ChatScreen({ profile }) {
 
   const apagar = (m) => {
     const meu = m.uid === profile.uid;
-    if (!meu && !canPublish(profile) && !podeAdmin) return;
+    // Regras: cada um apaga as suas; no chat geral Tenente para cima apaga
+    // qualquer uma, no de equipa só o Comandante/Site Admin.
+    const possoApagar = meu
+      || (aba === 'equipa' ? isAdminOrCommander(profile) : (canPublish(profile) || podeAdmin));
+    if (!possoApagar) return;
     Alert.alert('Apagar mensagem', 'Queres apagar esta mensagem?', [
       { text: 'Cancelar', style: 'cancel' },
       {
@@ -136,7 +142,7 @@ export default function ChatScreen({ profile }) {
             style={[st.aba, aba === 'equipa' && st.abaAtiva]}
             activeOpacity={0.8}
           >
-            <Text style={[st.abaTxt, aba === 'equipa' && st.abaTxtAtiva]}>Equipa</Text>
+            <Text style={[st.abaTxt, aba === 'equipa' && st.abaTxtAtiva]} numberOfLines={1}>Equipa</Text>
           </TouchableOpacity>
         )}
         <TouchableOpacity
@@ -144,7 +150,7 @@ export default function ChatScreen({ profile }) {
           style={[st.aba, aba === 'geral' && st.abaAtiva]}
           activeOpacity={0.8}
         >
-          <Text style={[st.abaTxt, aba === 'geral' && st.abaTxtAtiva]}>Geral</Text>
+          <Text style={[st.abaTxt, aba === 'geral' && st.abaTxtAtiva]} numberOfLines={1}>Geral</Text>
         </TouchableOpacity>
         {podeAdmin && (
           <TouchableOpacity
@@ -152,7 +158,7 @@ export default function ChatScreen({ profile }) {
             style={[st.aba, aba === 'admin' && st.abaAtiva]}
             activeOpacity={0.8}
           >
-            <Text style={[st.abaTxt, aba === 'admin' && st.abaTxtAtiva]}>Administração</Text>
+            <Text style={[st.abaTxt, aba === 'admin' && st.abaTxtAtiva]} numberOfLines={1}>Administração</Text>
           </TouchableOpacity>
         )}
       </View>
@@ -228,13 +234,15 @@ const st = makeStyles(() => ({
   sub: { color: C.text3, fontSize: 13, marginTop: 4, fontWeight: '500' },
   abas: { flexDirection: 'row', gap: 10, paddingHorizontal: 16, paddingBottom: 12, flexWrap: 'wrap' },
   aba: {
-    flex: 1, minWidth: 70, alignItems: 'center', paddingVertical: 12, borderRadius: 12,
+    flex: 1, minWidth: 70, alignItems: 'center', justifyContent: 'center', paddingVertical: 12, borderRadius: 12,
     borderWidth: 1.5, borderColor: C.border2, backgroundColor: C.card,
-    elevation: 1, shadowColor: C.overlay, shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.2, shadowRadius: 2,
+    // O fundo tem de ser opaco: a sombra por baixo do texto ativo é a mancha
+    // clara que aparecia dentro do separador "Geral".
+    elevation: 0, shadowOpacity: 0, shadowRadius: 0, shadowOffset: { width: 0, height: 0 },
   },
   abaAtiva: { borderColor: C.amber, backgroundColor: C.amberSoft },
-  abaTxt: { color: C.text2, fontSize: 12, fontWeight: '600' },
+  // backgroundColor transparente: o texto não pinta o seu próprio retângulo.
+  abaTxt: { color: C.text2, fontSize: 12, fontWeight: '600', backgroundColor: 'transparent', includeFontPadding: false, textAlign: 'center' },
   abaTxtAtiva: { color: C.amber, fontWeight: 'bold' },
   bubble: { borderRadius: 16, padding: 12, marginBottom: 10, maxWidth: '80%', elevation: 1, shadowColor: C.overlay, shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.1, shadowRadius: 2 },
   mine: { alignSelf: 'flex-end', backgroundColor: C.amber, marginLeft: 'auto' },

@@ -135,9 +135,34 @@ export const C = new Proxy({}, {
 
 /* ---------------- Estilos ---------------- */
 
-/** Cria o StyleSheet já com as cores certas para o tema ativo. */
+/**
+ * Cria os estilos de um ecrã com as cores do tema ativo.
+ *
+ * Os ecrãs chamam isto uma única vez, ao carregar o módulo. Por isso o resultado
+ * não pode ficar fixo: devolve-se um objeto "preguiçoso" que volta a correr a
+ * fábrica sempre que o tema ativo muda. Assim `st.card`, `st.h1`, etc. dão sempre
+ * as cores do tema atual (no modo claro os cartões ficavam escuros e os títulos
+ * brancos).
+ */
 export function makeStyles(factory) {
-  return StyleSheet.create(factory());
+  let cache = null;
+  let cacheTheme = null;
+  const build = () => {
+    if (cache === null || cacheTheme !== active) {
+      cache = StyleSheet.create(factory());
+      cacheTheme = active;
+    }
+    return cache;
+  };
+  return new Proxy({}, {
+    get(_t, key) { return build()[key]; },
+    has(_t, key) { return key in build(); },
+    ownKeys() { return Object.keys(build()); },
+    getOwnPropertyDescriptor(_t, key) {
+      const b = build();
+      return key in b ? { enumerable: true, configurable: true, value: b[key] } : undefined;
+    },
+  });
 }
 
 const listeners = new Set();

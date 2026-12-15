@@ -7,14 +7,22 @@ import {
 } from 'react-native';
 import { C, makeStyles } from '../theme';
 import { Card, Badge, Btn, Loading, Empty, SectionTitle, Chip, ModalSheet, Field } from '../components';
-import { formatDate, timeAgo, isApproved, canPublish, balanceIntoFactions, stripHtml } from '../utils';
+import { formatDate, isApproved, canPublish, stripHtml } from '../utils';
 import { fetchEvents, setRsvp, fetchUsers, fetchPublicRsvps, writeAuditLog } from '../data';
 
+// Os rótulos são lidos no desenho (função), nunca congelados no arranque do
+// módulo: assim não ficam presos ao idioma nem às cores de outro tema.
 const STATUS = {
-  active: { label: 'ATIVO', color: C.green, bg: C.greenSoft },
-  postponed: { label: 'ADIADO', color: C.amber, bg: C.amberSoft },
-  canceled: { label: 'CANCELADO', color: C.red, bg: C.redSoft },
+  active: { label: () => 'ATIVO', color: () => C.green, bg: () => C.greenSoft },
+  postponed: { label: () => 'ADIADO', color: () => C.amber, bg: () => C.amberSoft },
+  canceled: { label: () => 'CANCELADO', color: () => C.red, bg: () => C.redSoft },
 };
+
+/** Estado de um evento já resolvido (texto e cores do tema ativo). */
+function estadoEvento(status) {
+  const s = STATUS[status] || STATUS.active;
+  return { label: s.label(), color: s.color(), bg: s.bg() };
+}
 
 export default function EventsScreen({ profile, onOpenBalancer }) {
   const [events, setEvents] = useState([]);
@@ -116,7 +124,7 @@ export default function EventsScreen({ profile, onOpenBalancer }) {
           <Empty icon="📅" text="Não há eventos nesta categoria." />
         ) : (
           shown.map((ev) => {
-            const stt = STATUS[ev.status] || STATUS.active;
+            const stt = estadoEvento(ev.status);
             const g = going(ev);
             const mine = myStatus(ev);
             return (
@@ -195,7 +203,7 @@ function EventDetail({ ev, onClose, userMap, profile, onRespond, busy }) {
   }, [ev?.id]);
 
   if (!ev) return null;
-  const stt = STATUS[ev.status] || STATUS.active;
+  const stt = estadoEvento(ev.status);
   const goingList = Object.entries(ev.rsvps || {}).filter(([, v]) => v === 'going');
   const maybeList = Object.entries(ev.rsvps || {}).filter(([, v]) => v === 'maybe');
 

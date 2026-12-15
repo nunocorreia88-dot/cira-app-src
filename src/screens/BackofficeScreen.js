@@ -4,6 +4,7 @@ import {
   View, Text, ScrollView, Alert, TouchableOpacity, Image, TextInput,
 } from 'react-native';
 import { C, ALL_RANKS, ACCESS_ROLES, makeStyles } from '../theme';
+import QuotasScreen from './QuotasScreen';
 import { Card, Badge, Btn, Field, Loading, Empty, SectionTitle, Chip, ModalSheet } from '../components';
 import {
   fetchNews, fetchAar, fetchEvents, fetchGallery, fetchTeams, fetchUsers,
@@ -16,6 +17,7 @@ import {
 import {
   canPublish, canManageTeams, canManageUsers, isAdmin, todayISO, pickImageBase64,
   stripHtml, truncate, canApproveUser, canAssignRank, canAssignRole,
+  isAdminOrCommander, normRole, isCommander,
 } from '../utils';
 
 const SECTIONS = [
@@ -26,6 +28,8 @@ const SECTIONS = [
   { key: 'gallery', label: 'Galeria', icon: '📷' },
   { key: 'teams', label: 'Equipas', icon: '🛡️' },
   { key: 'users', label: 'Utilizadores', icon: '👥' },
+  // As cotas são só do Comandante / Site Admin (as regras não deixam mais ninguém).
+  { key: 'quotas', label: 'Cotas', icon: '💳' },
 ];
 
 export default function BackofficeScreen({ profile }) {
@@ -38,6 +42,7 @@ export default function BackofficeScreen({ profile }) {
   const allowed = SECTIONS.filter((s) => {
     if (s.key === 'pending' || s.key === 'users') return canManageUsers(profile);
     if (s.key === 'teams') return canManageTeams(profile);
+    if (s.key === 'quotas') return isCommander(profile);
     return canPublish(profile);
   });
 
@@ -49,9 +54,17 @@ export default function BackofficeScreen({ profile }) {
             key={s.key}
             onPress={() => setSection(s.key)}
             style={[st.tab, section === s.key && st.tabActive]}
+            activeOpacity={0.8}
           >
-            <Text style={[st.tabText, section === s.key && { color: C.amber, fontWeight: 'bold' }]}>
-              {s.icon}  {s.label}
+            {/* Icone e nome em Textos separados: num só, a altura de linha curta
+                cortava o texto em baixo (Equipas, Utilizadores, Cotas) e os
+                separadores sem icone ficavam sem texto (AAR, Galeria). */}
+            <Text style={st.tabIcon} numberOfLines={1}>{s.icon}</Text>
+            <Text
+              style={[st.tabText, section === s.key && { color: C.amber, fontWeight: 'bold' }]}
+              numberOfLines={1}
+            >
+              {s.label}
             </Text>
           </TouchableOpacity>
         ))}
@@ -64,6 +77,7 @@ export default function BackofficeScreen({ profile }) {
       {section === 'gallery' && <GalleryAdmin profile={profile} />}
       {section === 'teams' && <TeamsAdmin profile={profile} />}
       {section === 'users' && <UsersAdmin profile={profile} />}
+      {section === 'quotas' && <QuotasScreen profile={profile} />}
     </View>
   );
 }
@@ -203,20 +217,26 @@ function NewsSection({ profile, kind }) {
       if (isNews) {
         if (editing) await updateNews(editing.id, { title: title.trim(), content: body.trim() });
         else {
-          await createNews({ title: title.trim(), content: body.trim(), author: profile?.name });
+          await createNews({
+            title: title.trim(), content: body.trim(),
+            author: profile?.name, authorUid: profile?.uid,
+          });
           await createNotification({
             type: 'news', title: 'Novo comunicado: ' + title.trim(),
-            text: truncate(body, 140), link: 'tab:news',
+            text: truncate(body, 140), link: 'tab:news', createdBy: profile?.name,
           });
         }
         await writeAuditLog(editing ? 'update_news' : 'create_news', { title }, profile);
       } else {
         if (editing) await updateAar(editing.id, { title: title.trim(), date, description: body.trim() });
         else {
-          await createAar({ title: title.trim(), date, description: body.trim(), author: profile?.name });
+          await createAar({
+            title: title.trim(), date, description: body.trim(),
+            author: profile?.name, authorUid: profile?.uid,
+          });
           await createNotification({
             type: 'aar', title: 'Nova crónica: ' + title.trim(),
-            text: truncate(body, 140), link: 'tab:news',
+            text: truncate(body, 140), link: 'tab:news', createdBy: profile?.name,
           });
         }
         await writeAuditLog(editing ? 'update_aar' : 'add_aar', { title }, profile);
@@ -326,6 +346,7 @@ function EventsAdmin({ profile }) {
       const payload = {
         title: title.trim(), date, description: desc.trim(),
         mapsUrl: maps.trim(), yardGame: yard, status, statusNote: statusNote.trim(),
+        author: profile?.name, authorUid: profile?.uid,
       };
       if (editing) {
         await updateEvent(editing.id, payload);
@@ -336,6 +357,7 @@ function EventsAdmin({ profile }) {
         await createNotification({
           type: 'evento', title: 'Novo evento: ' + title.trim(),
           text: `${date}${yard ? ' · Jogo de quintal' : ''}`, link: 'tab:eventos',
+          createdBy: profile?.name,
         });
       }
       setShowForm(false);
@@ -362,6 +384,7 @@ function EventsAdmin({ profile }) {
         yardGame: !!ev.yardGame,
         status: 'active',
         statusNote: '',
+        author: profile?.name, authorUid: profile?.uid,
       });
       await writeAuditLog('duplicate_event', { title: ev.title }, profile);
       load();
@@ -590,6 +613,14 @@ function TeamsAdmin({ profile }) {
 
   const save = async () => {
     if (!name.trim()) return Alert.alert('Atenção', 'Indica o nome da equipa.');
+    // Regras: criar equipas é só do Comandante/Site Admin e o Capitão não pode
+    // renomear a sua — o nome tem de ficar igual.
+    if (!editing && !isAdminOrCommander(profile)) {
+      return Alert.alert('Sem permissão', 'Só o Comandante e o Site Admin podem criar equipas.');
+    }
+    if (editing && normRole(profile?.role) === 'capitão' && name.trim() !== String(editing.name || '').trim()) {
+      return Alert.alert('Sem permissão', 'Um Capitão pode editar a sua equipa, mas não pode mudar-lhe o nome.');
+    }
     setBusy(true);
     try {
       const payload = { name: name.trim(), tag: tag.trim(), type, description: desc.trim() };
@@ -623,7 +654,7 @@ function TeamsAdmin({ profile }) {
     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 28 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
         <Text style={st.h1}>Equipas</Text>
-        {canManageTeams(profile) && <Btn title="Nova" small onPress={openNew} />}
+        {isAdminOrCommander(profile) && <Btn title="Nova" small onPress={openNew} />}
       </View>
 
       {loading ? <Loading /> : teams.map((t) => (
@@ -730,6 +761,18 @@ function UsersAdmin({ profile }) {
     setRole(u.role || 'Convidado');
     setRank(u.rank || '10. Recruta');
     setTeam(u.team || 'Nenhuma');
+  };
+
+  /** Equipas que EU posso dar a este utilizador (Capitão/Tenente: só a sua). */
+  const equipasQuePossoAtribuir = (actor, alvo, lista) => {
+    const nomes = ['Nenhuma', ...lista.map((t) => t.name)];
+    if (isAdminOrCommander(actor)) return nomes;
+    const minha = String(actor?.team || '').trim();
+    const atual = String(alvo?.team || '').trim();
+    if (['capitão', 'tenente'].includes(normRole(actor?.role))) {
+      return nomes.filter((n) => n === minha || (!!atual && n === atual));
+    }
+    return [atual || 'Nenhuma'];
   };
 
   /** Cargos que EU posso atribuir a este utilizador (teto hierárquico). */
@@ -840,7 +883,8 @@ function UsersAdmin({ profile }) {
 
         <Text style={st.label}>Equipa</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginBottom: 12 }}>
-          {['Nenhuma', ...teams.map((t) => t.name)].map((n) => (
+          {/* Regras: Capitão e Tenente só mexem em quem é da equipa deles. */}
+          {equipasQuePossoAtribuir(profile, editing, teams).map((n) => (
             <Chip key={n} label={n} active={team === n} onPress={() => setTeam(n)} />
           ))}
         </View>
@@ -851,9 +895,19 @@ function UsersAdmin({ profile }) {
 
 const st = makeStyles(() => ({
   tabs: { flexGrow: 0, borderBottomWidth: 1, borderBottomColor: C.border, paddingVertical: 10 },
-  tab: { paddingHorizontal: 14, paddingVertical: 10, marginRight: 6, borderRadius: 12, backgroundColor: C.card, borderWidth: 1, borderColor: C.border2 },
+  tab: {
+    // flexDirection 'row' + alignItems 'center': sem isto os Textos ficavam lado a
+    // lado com a altura esticada e o texto era cortado em baixo.
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
+    minHeight: 40, paddingHorizontal: 14, paddingVertical: 10, marginRight: 6,
+    borderRadius: 12, backgroundColor: C.card, borderWidth: 1, borderColor: C.border2,
+  },
   tabActive: { backgroundColor: C.amberSoft, borderColor: C.amber },
-  tabText: { color: C.text2, fontSize: 12, fontWeight: '600' },
+  tabIcon: { fontSize: 13, marginRight: 6, backgroundColor: 'transparent' },
+  tabText: {
+    color: C.text2, fontSize: 12, fontWeight: '600',
+    backgroundColor: 'transparent', includeFontPadding: false,
+  },
   h1: { color: C.text, fontSize: 24, fontWeight: '800', marginBottom: 4 },
   sub: { color: C.text3, fontSize: 14, marginTop: 2, fontWeight: '500' },
   label: { color: C.text2, fontSize: 13, fontWeight: '600', marginBottom: 8 },

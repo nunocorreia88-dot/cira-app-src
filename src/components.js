@@ -12,7 +12,9 @@ export function Card({ children, style }) {
 
 export function Badge({ label, color = C.amber, bg = C.amberSoft }) {
   return (
-    <View style={[st.badge, { backgroundColor: bg, borderColor: color + '66' }]}>
+    // A cor já chega com transparência (greenSoft, amberSoft...): a borda usa a cor
+    // sólida. Antes juntava-se "66" a um rgba() e a cor da borda era inválida.
+    <View style={[st.badge, { backgroundColor: bg, borderColor: color }]}>
       <Text style={[st.badgeText, { color }]}>{label}</Text>
     </View>
   );
@@ -130,8 +132,10 @@ const st = makeStyles(() => ({
   },
   badge: {
     paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, borderWidth: 1, alignSelf: 'flex-start',
+    // Texto curto e maiúsculo (ATIVO, OK, QUINTAL): nunca encolhe nem corta.
+    flexShrink: 0,
   },
-  badgeText: { fontSize: 9, fontWeight: 'bold', letterSpacing: 0.4 },
+  badgeText: { fontSize: 9, fontWeight: 'bold', letterSpacing: 0.4, includeFontPadding: false },
   btn: {
     borderRadius: S.radiusSm, paddingVertical: 12, paddingHorizontal: 16,
     alignItems: 'center', justifyContent: 'center',
